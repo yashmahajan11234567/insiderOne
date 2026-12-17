@@ -140,27 +140,45 @@ export default {
       }
     }
 
-    return await this.fetchAssets(request, env);
-  },
+    // ---- Debug: list env bindings ---
+    if (request.method === "GET" && pathname === "/__env") {
+      const keys = [];
+      for (const key of Object.keys(env)) {
+        keys.push(key);
+      }
+      let assetsList = null;
+      try {
+        const list = await env.__STATIC_CONTENT.list();
+        assetsList = list.keys.map(k => k.name);
+      } catch (_e) {
+        assetsList = `list error: ${_e.message}`;
+      }
+      return json({ envKeys: keys, hasAssets: !!env.__STATIC_CONTENT, assetsList });
+    }
 
-  async fetchAssets(request, env) {
     // Serve static assets from the [site] bucket for non-API routes.
     // __STATIC_CONTENT is a KV namespace binding created by [site] in wrangler.toml.
-    const pathname = request.url.startsWith("http") ? new URL(request.url).pathname : request.url;
-    const key = pathname === "/" ? "index.html" : pathname.slice(1);
+    const assetPath = pathname === "/" ? "index.html" : pathname.slice(1);
     try {
       // Try direct key match first
-      let value = await env.__STATIC_CONTENT.get(key);
+      let value = await env.__STATIC_CONTENT.get(assetPath);
       if (value === null) {
         // Try with "public/" prefix (files may be stored under bucket path)
-        value = await env.__STATIC_CONTENT.get("public/" + key);
+        value = await env.__STATIC_CONTENT.get("public/" + assetPath);
       }
       if (value === null) {
         return error("Not found", 404);
       }
       // Determine content type based on file extension
-      const ext = key.split(".").pop();
-      const contentType = ext === "html" ? "text/html" : ext === "js" ? "application/javascript" : ext === "css" ? "text/css" : "text/plain";
+      const ext = assetPath.split(".").pop();
+      const contentType =
+        ext === "html"
+          ? "text/html"
+          : ext === "js"
+            ? "application/javascript"
+            : ext === "css"
+              ? "text/css"
+              : "text/plain";
       return new Response(value, { headers: { "content-type": contentType } });
     } catch (_err) {
       return error("Not found", 404);
