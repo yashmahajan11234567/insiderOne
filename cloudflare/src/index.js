@@ -140,6 +140,15 @@ export default {
       }
     }
 
-    return error("Not found", 404);
+    return await this.fetchAssets(request, env);
+  },
+
+  async fetchAssets(request, env) {
+    // Serve static assets from the [site] bucket for non-API routes.
+    try {
+      return await env.ASSETS.fetch(request);
+    } catch (_err) {
+      return error("Not found", 404);
+    }
   },
 };
