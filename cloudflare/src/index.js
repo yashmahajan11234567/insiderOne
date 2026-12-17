@@ -140,6 +140,15 @@ export default {
       }
     }
 
+    // ---- Debug: list env bindings ---
+    if (request.method === "GET" && pathname === "/__env") {
+      const keys = [];
+      for (const key of Object.keys(env)) {
+        keys.push(key);
+      }
+      return json({ envKeys: keys, hasAssets: !!env.ASSETS });
+    }
+
     return await this.fetchAssets(request, env);
   },
 
