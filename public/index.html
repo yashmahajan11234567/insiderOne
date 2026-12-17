@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Job board</title>
+    <style>
+      body { font-family: system-ui, sans-serif; margin: 0 auto; max-width: 640px; padding: 16px; }
+      li { border: 1px solid #ddd; border-radius: 8px; list-style: none; margin: 8px 0; padding: 12px; }
+      ul { padding: 0; }
+      input { font-size: 16px; padding: 8px; width: 100%; box-sizing: border-box; }
+      button { font-size: 14px; padding: 6px 10px; border: 1px solid #999; border-radius: 4px; background: #fff; cursor: pointer; }
+      button:hover { background: #f5f5f5; }
+      button.saved { background: #e7f0e7; border-color: #4caf50; }
+      button.remove { background: #fdecea; border-color: #d32f2f; color: #d32f2f; }
+      button:disabled { opacity: 0.5; cursor: not-allowed; }
+      #saved-jobs { margin-top: 24px; }
+      #saved-jobs h2 { margin: 0 0 8px 0; font-size: 18px; }
+      #saved-empty { color: #666; font-size: 14px; margin: 8px 0; }
+      #saved-loading { color: #666; font-size: 14px; font-style: italic; margin: 8px 0; }
+      #saved-error { color: #d32f2f; font-size: 14px; margin: 8px 0; }
+      .job-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 8px; }
+    </style>
+  </head>
+  <body>
+    <h1>Jobs</h1>
+    <input id="search" placeholder="Search by title, company or place" />
+    <ul id="jobs"></ul>
+    <section id="saved-jobs">
+      <h2>Saved jobs</h2>
+      <p id="saved-loading" hidden>Loading saved jobs…</p>
+      <p id="saved-error" hidden></p>
+      <p id="saved-empty" hidden>No saved jobs yet. Click Save on a job above.</p>
+      <ul id="saved-list"></ul>
+    </section>
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>
