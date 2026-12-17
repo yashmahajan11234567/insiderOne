@@ -27,7 +27,7 @@ jobs:
         working-directory: .
 
       - name: Install Wrangler
-        run: npm install -g wrangler@latest
+        run: npm install -g wrangler@3.114.17
 
       - name: Validate no placeholder database IDs
         working-directory: cloudflare
