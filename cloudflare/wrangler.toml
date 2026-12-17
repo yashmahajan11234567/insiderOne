@@ -14,13 +14,11 @@ main = "src/index.js"
 compatibility_date = "2026-12-17"
 workers_dev = false
 
-# D1 database binding — PLACEHOLDER database_id.
-# Replace with the real database_id returned by `wrangler d1 create` or the
-# Cloudflare dashboard after account authorization.
+# D1 database binding.
 [[d1_databases]]
 binding = "SAVED_JOBS_DB"
 database_name = "insiderone-saved-jobs"
-database_id = "00000000-0000-0000-0000-000000000000"  # PLACEHOLDER — replace before deploy
+database_id = "a5263e08-d9a0-473a-85e2-f52f56a3598e"
 
 # Static assets for the frontend (served alongside the Worker API).
 # The original public/ directory is reused to avoid duplication.

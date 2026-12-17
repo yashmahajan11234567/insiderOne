@@ -37,9 +37,9 @@ jobs:
             exit 1
           fi
 
-      - name: Local D1 migration dry-run (validation)
+      - name: Local D1 migration validation
         working-directory: cloudflare
-        run: wrangler d1 migrations apply insiderone-saved-jobs --local --dry-run
+        run: wrangler d1 migrations apply insiderone-saved-jobs --local
 
       - name: Authenticate with Cloudflare
         env:
