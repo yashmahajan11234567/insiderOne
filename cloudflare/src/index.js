@@ -140,22 +140,23 @@ export default {
       }
     }
 
-    // ---- Debug: list env bindings ---
-    if (request.method === "GET" && pathname === "/__env") {
-      const keys = [];
-      for (const key of Object.keys(env)) {
-        keys.push(key);
-      }
-      return json({ envKeys: keys, hasAssets: !!env.__STATIC_CONTENT, staticType: typeof env.__STATIC_CONTENT, staticGetType: typeof env.__STATIC_CONTENT.get });
-    }
-
     return await this.fetchAssets(request, env);
   },
 
   async fetchAssets(request, env) {
     // Serve static assets from the [site] bucket for non-API routes.
+    // __STATIC_CONTENT is a KV namespace binding created by [site] in wrangler.toml.
+    const pathname = request.url.startsWith("http") ? new URL(request.url).pathname : request.url;
+    const key = pathname === "/" ? "index.html" : pathname.slice(1);
     try {
-      return await env.__STATIC_CONTENT.fetch(request);
+      const value = await env.__STATIC_CONTENT.get(key);
+      if (value === null) {
+        return error("Not found", 404);
+      }
+      // Determine content type based on file extension
+      const ext = key.split(".").pop();
+      const contentType = ext === "html" ? "text/html" : ext === "js" ? "application/javascript" : ext === "css" ? "text/css" : "text/plain";
+      return new Response(value, { headers: { "content-type": contentType } });
     } catch (_err) {
       return error("Not found", 404);
     }
