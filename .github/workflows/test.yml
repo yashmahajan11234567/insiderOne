@@ -15,3 +15,15 @@ jobs:
         with:
           node-version: '20'
       - run: npm test
+      - name: Build Docker image
+        run: docker build -t job-board-saved-jobs:ci .
+      - name: Scan for secrets and generated files
+        run: |
+          if git ls-files | grep -Ei 'saved\.json|node_modules|\.env|credentials|secret|\.pem|\.key|\.jpg|\.png|\.jpeg|\.gif|\.pdf|\.docx'; then
+            echo "::error::Sensitive or generated files found in tracked files"
+            exit 1
+          fi
+          if [ -f .env ] || [ -f saved.json ]; then
+            echo "::error::Local-only file found in working tree"
+            exit 1
+          fi

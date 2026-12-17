@@ -1,0 +1,29 @@
+# Wrangler configuration for the Saved Jobs Cloudflare Worker.
+#
+# NOTE: database_id and route values below are EXPLICIT PLACEHOLDERS.
+# They must be replaced with real values after the Cloudflare account is
+# connected and a D1 database is created. Do not invent database IDs.
+#
+# Required secrets (set via GitHub Secrets or `wrangler secret put`):
+#   CLOUDFLARE_API_TOKEN  - for wrangler deploy in CI
+#   CLOUDFLARE_ACCOUNT_ID - your Cloudflare account ID
+
+"$schema" = "./node_modules/wrangler/config-schema.json"
+name = "insiderone-saved-jobs"
+main = "src/index.js"
+compatibility_date = "2026-12-17"
+workers_dev = false
+
+# D1 database binding — PLACEHOLDER database_id.
+# Replace with the real database_id returned by `wrangler d1 create` or the
+# Cloudflare dashboard after account authorization.
+[[d1_databases]]
+binding = "SAVED_JOBS_DB"
+database_name = "insiderone-saved-jobs"
+database_id = "00000000-0000-0000-0000-000000000000"  # PLACEHOLDER — replace before deploy
+
+# Static assets for the frontend (served alongside the Worker API).
+# The original public/ directory is reused to avoid duplication.
+[site]
+bucket = "../../public"
+entry-point = "workers-sh"

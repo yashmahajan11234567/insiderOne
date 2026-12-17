@@ -1,0 +1,10 @@
+# .dockerignore — exclude development files, Git history, secrets, and
+# runtime-generated persistence data from the image.
+.git
+.gitignore
+node_modules/
+saved.json
+*.log
+PLAN.md
+docs/
+*.md

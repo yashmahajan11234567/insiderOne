@@ -1,0 +1,20 @@
+{
+  "name": "insiderone-saved-jobs-cloudflare",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Cloudflare Worker deployment for the Saved Jobs job board API",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "d1:create": "wrangler d1 create insiderone-saved-jobs",
+    "d1:execute": "wrangler d1 execute insiderone-saved-jobs --file=./schema.sql",
+    "d1:migrate": "wrangler d1 migrations apply insiderone-saved-jobs",
+    "test": "echo \"No Cloudflare-specific test runner configured. Run the original Node test suite: npm test (from repo root).\""
+  },
+  "devDependencies": {
+    "wrangler": "^3.0.0"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
