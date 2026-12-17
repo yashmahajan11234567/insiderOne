@@ -75,9 +75,19 @@ function renderSavedList(jobs) {
 }
 
 async function show(query = "") {
-  const res = await fetch(`/api/jobs?q=${encodeURIComponent(query)}`);
-  const jobs = await res.json();
-  renderJobsList(jobs);
+  try {
+    const res = await fetch(`/api/jobs?q=${encodeURIComponent(query)}`);
+    if (!res.ok) {
+      throw new Error(`Failed to load jobs: HTTP ${res.status}`);
+    }
+    const jobs = await res.json();
+    renderJobsList(jobs);
+  } catch (err) {
+    jobsList.innerHTML = "";
+    const li = document.createElement("li");
+    li.textContent = `Failed to load jobs: ${err.message}`;
+    jobsList.append(li);
+  }
 }
 
 // Saves or unsaves a job. `save` true => POST, false => DELETE.
