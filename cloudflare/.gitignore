@@ -1,6 +1,7 @@
 # Cloudflare Worker directory — exclude local dev state, dependencies, and secrets.
 .wrangler/
 node_modules/
+package-lock.json
 .dev.vars
 *.log
 .DS_Store

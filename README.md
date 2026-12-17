@@ -147,7 +147,9 @@ A separate Cloudflare deployment target under `cloudflare/` provides the same RE
 - Verify current official limits before production use; do not assume free-tier availability
 
 ### Deployment
-Deployment is prepared but not executed. The Cloudflare deployment workflow (`.github/workflows/deploy-cloudflare.yml`) runs on push to `master` or manual dispatch, builds, tests, authenticates via GitHub Secrets, and deploys the Worker with D1 migrations. No Cloudflare resources are created until the account is connected and authorized.
+Deployment is prepared but not executed. The Cloudflare deployment workflow (`.github/workflows/deploy-cloudflare.yml`) runs on push to `master` or manual dispatch, builds, tests, authenticates via GitHub Secrets, applies D1 migrations remotely, and deploys the Worker. No Cloudflare resources are created until the account is connected and authorized.
+
+Authentication uses `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` environment variables (Wrangler reads these automatically). Do not use `wrangler login --api-token` — that command does not exist; `wrangler login` uses browser OAuth.
 
 ## Security considerations
 

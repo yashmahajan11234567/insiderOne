@@ -29,13 +29,39 @@ jobs:
       - name: Install Wrangler
         run: npm install -g wrangler@latest
 
-      - name: Authenticate with Cloudflare
-        run: wrangler login --api-token ${{ secrets.CLOUDFLARE_API_TOKEN }}
-        env:
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-
-      - name: Deploy Worker and apply D1 migrations
+      - name: Validate no placeholder database IDs
+        working-directory: cloudflare
         run: |
-          cd cloudflare
-          wrangler d1 migrations apply insiderone-saved-jobs --local --dry-run
-          wrangler deploy
+          if grep -q "00000000-0000-0000-0000-000000000000" wrangler.toml; then
+            echo "::error::database_id is still a placeholder in wrangler.toml. Replace it with the real D1 database ID before deploying."
+            exit 1
+          fi
+
+      - name: Local D1 migration dry-run (validation)
+        working-directory: cloudflare
+        run: wrangler d1 migrations apply insiderone-saved-jobs --local --dry-run
+
+      - name: Authenticate with Cloudflare
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          # Wrangler authenticates via CLOUDFLARE_API_TOKEN and
+          # CLOUDFLARE_ACCOUNT_ID environment variables. Do not use
+          # `wrangler login --api-token` (that command does not exist;
+          # `wrangler login` uses browser OAuth).
+          wrangler whoami
+
+      - name: Apply D1 migrations to remote database
+        working-directory: cloudflare
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: wrangler d1 migrations apply insiderone-saved-jobs --remote
+
+      - name: Deploy Worker and static assets
+        working-directory: cloudflare
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: wrangler deploy

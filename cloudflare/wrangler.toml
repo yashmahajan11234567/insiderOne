@@ -25,5 +25,4 @@ database_id = "00000000-0000-0000-0000-000000000000"  # PLACEHOLDER — replace 
 # Static assets for the frontend (served alongside the Worker API).
 # The original public/ directory is reused to avoid duplication.
 [site]
-bucket = "../../public"
-entry-point = "workers-sh"
+bucket = "../public"
