@@ -149,7 +149,12 @@ export default {
     const pathname = request.url.startsWith("http") ? new URL(request.url).pathname : request.url;
     const key = pathname === "/" ? "index.html" : pathname.slice(1);
     try {
-      const value = await env.__STATIC_CONTENT.get(key);
+      // Try direct key match first
+      let value = await env.__STATIC_CONTENT.get(key);
+      if (value === null) {
+        // Try with "public/" prefix (files may be stored under bucket path)
+        value = await env.__STATIC_CONTENT.get("public/" + key);
+      }
       if (value === null) {
         return error("Not found", 404);
       }
