@@ -1,70 +1,104 @@
-# Job board starter
+# Job board
 
-A small job board for an insiderOne work sample. It is made up: the jobs and
-companies are not real.
+A lightweight Node.js job board with persistent saved jobs, REST APIs, automated tests, and CI.
+The jobs and companies are fictitious — this is a work-sample demonstration, not a real job board.
 
-## Run it
+## Main features
 
-You need Node 20 or newer. There are no packages to install.
+- Browse and search internship listings by title, company, or location
+- Save and unsave jobs; saved jobs persist across page reloads and server restarts
+- Remove saved jobs from the saved list
+- Loading, empty, and error states for the saved-jobs section
+- Responsive layout for desktop, tablet, and mobile
+- Keyboard-accessible controls with visible focus states
+
+## Technology stack
+
+- Node.js (>=20) — built-in `http` server, zero npm dependencies
+- Vanilla JavaScript (ES modules) for the frontend
+- Node built-in test runner (`node --test`) for all tests
+- JSON file (`saved.json`) for persistence — no database
+
+## Project architecture
 
 ```
-npm start      # then open http://localhost:3000
-npm test       # runs the tests in test/
+job-board-starter/
+├── .github/workflows/test.yml   # GitHub Actions CI (runs `npm test` on master)
+├── .gitignore                   # Excludes node_modules/ and saved.json
+├── jobs.json                    # 8 fictitious job records
+├── lib/
+│   ├── jobs.js                  # loadJobs, searchJobs, findJob (pure functions)
+│   └── saved.js                 # Atomic persistence layer (write queue, corrupt-file protection)
+├── package.json                 # npm start / npm test, Node >=20
+├── public/
+│   ├── index.html               # Semantic HTML, token-based CSS, responsive
+│   └── app.js                   # Vanilla JS frontend: fetch, save/unsave, debounced search
+├── server.js                    # HTTP server: GET /api/jobs, GET/POST/DELETE /api/saved
+├── README.md
+└── test/
+    ├── jobs.test.js             # Unit tests for jobs module
+    └── saved.test.js            # Unit + integration tests, incl. server restart persistence
 ```
 
-## What is here
+## Installation
 
-- `server.js`: the web server. `GET /api/jobs?q=` lists jobs, `GET /` serves the page.
-- `lib/jobs.js`: reading and searching the jobs. Pure functions.
-- `jobs.json`: the jobs.
-- `public/`: the page and its script.
-- `test/`: tests, using Node's built-in test runner.
-
-## Your task
-
-See the work sample brief on insiderOne: add saved jobs (save, list, remove),
-with tests, and add a short section to this README about what you built.
-
-## What I built
-
-Added a "saved jobs" feature so students can bookmark jobs they like and come back to them:
-
-- **Save/Unsave button** on each job in the list (toggles between "Save" and "Unsave")
-- **Saved jobs section** on the same page, showing all saved jobs with full details
-- **Remove button** on each saved job to take it off the list
-- **Server API**: `POST /api/saved` with `{ "jobId": "..." }`, `GET /api/saved`, `DELETE /api/saved/:jobId`
-- **Persistence**: saved jobs are stored in `saved.json` on the server, so they survive page reloads and server restarts
-
-### How to run
+You need Node 20 or newer. There are no packages to install — the project uses only Node.js built-in modules.
 
 ```bash
-npm start      # then open http://localhost:3000
-npm test       # runs all tests (unit + integration)
+# Clone or download the project, then:
+npm install   # no-op; zero dependencies
 ```
 
-### API behaviour
+## Running instructions
+
+```bash
+npm start     # starts the server on http://localhost:3000
+```
+
+Open `http://localhost:3000` in a browser.
+
+## Testing instructions
+
+```bash
+npm test      # runs all 31 tests (unit + integration)
+```
+
+Tests cover: job loading and search, saved-jobs persistence (save, unsave, duplicate, unknown ID, corrupt storage, concurrent operations), and genuine server-restart persistence across two separate server instances.
+
+## API documentation
 
 | Request | Success | Error cases |
-|---|---|---|
+|---------|---------|-------------|
+| `GET /api/jobs?q=` | 200 + JSON array of jobs (filtered by search) | — |
 | `GET /api/saved` | 200 + JSON array of saved jobs | — |
 | `POST /api/saved` | 201 + saved job object | 400: missing/empty/non-string/unknown jobId, malformed JSON |
 | `POST /api/saved` (duplicate) | 200 + `"message": "already saved"` | — |
 | `DELETE /api/saved/:jobId` | 200 + removed job object | 404: not saved; 400: unknown jobId |
 
-### Decision: file-based persistence
+## Persistence design and technical decisions
 
-Saved jobs are stored in a single JSON file (`saved.json`) rather than a database. This satisfies the "no database, stays saved on reload" requirement with zero dependencies and keeps the code simple and testable. Writes are atomic (`.tmp` + `rename`) and serialized through a promise queue so concurrent requests can't lose updates. The trade-off is that it's single-process only, which is fine for this dev server.
+Saved jobs are stored in a single JSON file (`saved.json`) on the server rather than a database. This satisfies the "no database, stays saved on reload" requirement with zero dependencies.
 
-### What I would do next
+- **Atomic writes**: content is written to a `.tmp` file next to the storage file, then renamed over it — no partial writes.
+- **Serialized write queue**: concurrent save/remove requests are processed one at a time so no update is lost.
+- **Corrupt-file protection**: `loadSaved` never throws; corrupt or non-array JSON returns an empty list with `corrupt: true` and leaves the file untouched. `saveJob` and `removeJob` refuse to overwrite corrupt storage.
+- **Trade-off**: single-process only — fine for this dev server.
 
-- Add client-side optimistic updates so the Save button flips instantly instead of waiting for the API
-- Add unit tests for the frontend (`public/app.js`)
-- Add pagination/filtering to the saved jobs list if it grows large
-- Consider a database if multiple server instances need to share saved jobs
+## Known limitations
 
----
+- Single-process file storage; multiple server instances cannot share saved jobs
+- No client-side optimistic updates — Save/Unsave waits for the API response
+- Search fires after a 150ms debounce; no server-side search indexing
+- Frontend unit tests for `public/app.js` not yet added
 
-### Tool disclosure
+## Future improvements
 
-This feature was implemented with the assistance of the Hermes coding agent (AI). The agent wrote the implementation of `lib/saved.js`, the saved-jobs API routes in `server.js`, the frontend changes in `public/index.html` and `public/app.js`, and the test suite in `test/saved.test.js`. I reviewed all generated code, ran the test suite, verified the API endpoints with `curl`, and confirmed end-to-end behaviour in a real browser before submitting.
+- Client-side optimistic updates for instant Save/Unsave feedback
+- Frontend unit tests for `public/app.js`
+- Pagination for the saved jobs list if it grows large
+- Database backend if multiple server instances need shared saved jobs
+
+## AI tool disclosure
+
+This project was implemented and refined with the assistance of the Hermes coding agent (AI). The agent wrote the saved-jobs persistence layer (`lib/saved.js`), the saved-jobs API routes (`server.js`), the frontend (`public/index.html`, `public/app.js`), and the test suite (`test/saved.test.js`, `test/jobs.test.js`). All code was reviewed, the full test suite was executed (31/31 passing), and the application was verified in a real browser. The UI refinements in this version (token-based CSS, semantic HTML, accessible labels, search debounce, focus states) were designed and implemented by the agent and reviewed against the antislop-ui and apple-hig design skills.
 

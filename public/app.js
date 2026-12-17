@@ -9,6 +9,8 @@ const savedError = document.getElementById("saved-error");
 let savedIds = new Set();
 // Prevents overlapping save/remove requests.
 let inFlight = false;
+// Debounce timer for search input.
+let searchTimer = null;
 
 async function fetchJson(path, options) {
   const res = await fetch(path, options);
@@ -27,6 +29,7 @@ async function loadSavedJobs() {
     const savedJobs = await fetchJson("/api/saved");
     savedIds = new Set(savedJobs.map((j) => j.id));
     renderSavedList(savedJobs);
+    savedCount.textContent = `(${savedJobs.length})`;
   } catch (err) {
     savedError.textContent = `Failed to load saved jobs: ${err.message}`;
     savedError.hidden = false;
@@ -39,16 +42,20 @@ function renderJobsList(jobs) {
   jobsList.innerHTML = "";
   for (const job of jobs) {
     const li = document.createElement("li");
-    li.textContent = `${job.title} at ${job.company}, ${job.location}. Rs ${job.stipend.toLocaleString("en-IN")} a month. `;
-    const actions = document.createElement("div");
-    actions.className = "job-actions";
-    const button = document.createElement("button");
-    button.type = "button";
-    button.dataset.action = "toggle-save";
-    button.dataset.jobId = job.id;
-    button.textContent = savedIds.has(job.id) ? "Unsave" : "Save";
-    actions.appendChild(button);
-    li.appendChild(actions);
+    li.className = "job-card";
+    li.innerHTML = `
+      <h2 class="job-title">${escapeHtml(job.title)}</h2>
+      <p class="job-meta">
+        <span>${escapeHtml(job.company)}</span>
+        <span>${escapeHtml(job.location)}</span>
+        <span class="job-stipend">Rs ${job.stipend.toLocaleString("en-IN")} a month</span>
+      </p>
+      <div class="job-actions">
+        <button type="button" class="save" data-action="toggle-save" data-job-id="${escapeHtml(job.id)}" aria-label="${savedIds.has(job.id) ? "Unsave" : "Save"} ${escapeHtml(job.title)}">
+          ${savedIds.has(job.id) ? "Unsave" : "Save"}
+        </button>
+      </div>
+    `;
     jobsList.append(li);
   }
 }
@@ -62,16 +69,26 @@ function renderSavedList(jobs) {
   savedEmpty.hidden = true;
   for (const job of jobs) {
     const li = document.createElement("li");
-    li.textContent = `${job.title} at ${job.company}, ${job.location}. Rs ${job.stipend.toLocaleString("en-IN")} a month. `;
-    const button = document.createElement("button");
-    button.type = "button";
-    button.dataset.action = "remove";
-    button.dataset.jobId = job.id;
-    button.textContent = "Remove";
-    button.className = "remove";
-    li.appendChild(button);
+    li.className = "saved-item";
+    li.innerHTML = `
+      <div class="saved-item-info">
+        <h3 class="saved-item-title">${escapeHtml(job.title)}</h3>
+        <p class="saved-item-meta">${escapeHtml(job.company)} &middot; ${escapeHtml(job.location)} &middot; Rs ${job.stipend.toLocaleString("en-IN")} a month</p>
+      </div>
+      <button type="button" class="remove" data-action="remove" data-job-id="${escapeHtml(job.id)}" aria-label="Remove ${escapeHtml(job.title)} from saved jobs">Remove</button>
+    `;
     savedList.append(li);
   }
+}
+
+// Escapes HTML to prevent XSS when rendering job data from the server.
+function escapeHtml(unsafe) {
+  return String(unsafe)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#039;");
 }
 
 async function show(query = "") {
@@ -86,6 +103,8 @@ async function show(query = "") {
     jobsList.innerHTML = "";
     const li = document.createElement("li");
     li.textContent = `Failed to load jobs: ${err.message}`;
+    li.setAttribute("role", "status");
+    li.setAttribute("aria-live", "polite");
     jobsList.append(li);
   }
 }
@@ -124,7 +143,16 @@ async function init() {
 }
 init();
 
-search.addEventListener("input", () => show(search.value));
+let lastSearchValue = "";
+search.addEventListener("input", (event) => {
+  const value = event.target.value;
+  if (value === lastSearchValue) return;
+  lastSearchValue = value;
+  if (searchTimer) clearTimeout(searchTimer);
+  searchTimer = setTimeout(() => {
+    show(value);
+  }, 150);
+});
 
 // Delegated click handler for Save/Unsave and Remove buttons.
 document.body.addEventListener("click", async (event) => {

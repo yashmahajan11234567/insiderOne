@@ -5,34 +5,302 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Job board</title>
     <style>
-      body { font-family: system-ui, sans-serif; margin: 0 auto; max-width: 640px; padding: 16px; }
-      li { border: 1px solid #ddd; border-radius: 8px; list-style: none; margin: 8px 0; padding: 12px; }
-      ul { padding: 0; }
-      input { font-size: 16px; padding: 8px; width: 100%; box-sizing: border-box; }
-      button { font-size: 14px; padding: 6px 10px; border: 1px solid #999; border-radius: 4px; background: #fff; cursor: pointer; }
-      button:hover { background: #f5f5f5; }
-      button.saved { background: #e7f0e7; border-color: #4caf50; }
-      button.remove { background: #fdecea; border-color: #d32f2f; color: #d32f2f; }
-      button:disabled { opacity: 0.5; cursor: not-allowed; }
-      #saved-jobs { margin-top: 24px; }
-      #saved-jobs h2 { margin: 0 0 8px 0; font-size: 18px; }
-      #saved-empty { color: #666; font-size: 14px; margin: 8px 0; }
-      #saved-loading { color: #666; font-size: 14px; font-style: italic; margin: 8px 0; }
-      #saved-error { color: #d32f2f; font-size: 14px; margin: 8px 0; }
-      .job-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 8px; }
+      :root {
+        --surface: #ffffff;
+        --surface-alt: #f8fafc;
+        --border: #e2e8f0;
+        --text: #0f172a;
+        --text-muted: #64748b;
+        --accent: #2563eb;
+        --accent-hover: #1d4ed8;
+        --danger: #dc2626;
+        --danger-hover: #b91c1c;
+        --focus: #3b82f6;
+        --radius: 8px;
+        --spacing: 16px;
+        --touch: 44px;
+      }
+
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+
+      body {
+        font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        color: var(--text);
+        margin: 0;
+        padding: 0;
+        background: var(--surface);
+        line-height: 1.5;
+      }
+
+      header {
+        padding: var(--spacing);
+        border-bottom: 1px solid var(--border);
+      }
+
+      header h1 {
+        margin: 0;
+        font-size: 20px;
+        font-weight: 600;
+        letter-spacing: -0.01em;
+      }
+
+      main {
+        max-width: 640px;
+        margin: 0 auto;
+        padding: var(--spacing);
+      }
+
+      .search-wrap {
+        margin-bottom: var(--spacing);
+      }
+
+      #search {
+        font-size: 16px;
+        padding: 10px 14px;
+        width: 100%;
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        background: var(--surface);
+        color: var(--text);
+      }
+
+      #search:focus {
+        outline: none;
+        border-color: var(--focus);
+        box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
+      }
+
+      ul {
+        padding: 0;
+        margin: 0;
+        list-style: none;
+      }
+
+      .job-card {
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 14px 16px;
+        margin-bottom: 12px;
+        background: var(--surface);
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+
+      .job-title {
+        font-size: 16px;
+        font-weight: 600;
+        color: var(--text);
+        margin: 0;
+      }
+
+      .job-meta {
+        font-size: 14px;
+        color: var(--text-muted);
+        margin: 0;
+        display: flex;
+        gap: 12px;
+        align-items: center;
+        flex-wrap: wrap;
+      }
+
+      .job-stipend {
+        font-weight: 500;
+        color: var(--accent);
+      }
+
+      .job-actions {
+        display: flex;
+        justify-content: flex-end;
+        margin-top: 4px;
+      }
+
+      button {
+        font-size: 14px;
+        font-weight: 500;
+        padding: 8px 14px;
+        border: 1px solid transparent;
+        border-radius: var(--radius);
+        background: var(--surface-alt);
+        color: var(--text);
+        cursor: pointer;
+        min-height: var(--touch);
+        min-width: 72px;
+        transition: background 0.1s, border-color 0.1s;
+      }
+
+      button:hover:not(:disabled) {
+        background: #e2e8f0;
+      }
+
+      button:focus-visible {
+        outline: none;
+        border-color: var(--focus);
+        box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
+      }
+
+      button:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+      }
+
+      button.save {
+        border-color: var(--accent);
+        color: var(--accent);
+        background: #eff6ff;
+      }
+
+      button.save:hover:not(:disabled) {
+        background: #dbeafe;
+      }
+
+      button.save.saved {
+        background: var(--accent);
+        color: #ffffff;
+        border-color: var(--accent);
+      }
+
+      button.save.saved:hover:not(:disabled) {
+        background: var(--accent-hover);
+      }
+
+      button.remove {
+        border-color: var(--danger);
+        color: var(--danger);
+        background: #fef2f2;
+      }
+
+      button.remove:hover:not(:disabled) {
+        background: #fee2e2;
+      }
+
+      section#saved-jobs {
+        margin-top: 28px;
+        padding-top: 20px;
+        border-top: 1px solid var(--border);
+      }
+
+      section#saved-jobs h2 {
+        margin: 0 0 12px 0;
+        font-size: 18px;
+        font-weight: 600;
+        color: var(--text);
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      #saved-count {
+        font-size: 14px;
+        font-weight: 400;
+        color: var(--text-muted);
+      }
+
+      #saved-loading,
+      #saved-error,
+      #saved-empty {
+        font-size: 14px;
+        margin: 8px 0;
+      }
+
+      #saved-loading {
+        color: var(--text-muted);
+        font-style: italic;
+      }
+
+      #saved-error {
+        color: var(--danger);
+      }
+
+      #saved-empty {
+        color: var(--text-muted);
+      }
+
+      .saved-item {
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 12px 16px;
+        margin-bottom: 8px;
+        background: var(--surface);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+      }
+
+      .saved-item-info {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+
+      .saved-item-title {
+        font-size: 14px;
+        font-weight: 600;
+        color: var(--text);
+        margin: 0;
+      }
+
+      .saved-item-meta {
+        font-size: 13px;
+        color: var(--text-muted);
+        margin: 0;
+      }
+
+      @media (max-width: 480px) {
+        main {
+          padding: 12px;
+        }
+
+        header {
+          padding: 12px;
+        }
+
+        .job-card {
+          padding: 12px 14px;
+        }
+
+        .saved-item {
+          flex-direction: column;
+          align-items: flex-start;
+          gap: 10px;
+        }
+
+        .saved-item button {
+          align-self: flex-end;
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+          transition: none !important;
+        }
+      }
     </style>
   </head>
   <body>
-    <h1>Jobs</h1>
-    <input id="search" placeholder="Search by title, company or place" />
-    <ul id="jobs"></ul>
-    <section id="saved-jobs">
-      <h2>Saved jobs</h2>
-      <p id="saved-loading" hidden>Loading saved jobs…</p>
-      <p id="saved-error" hidden></p>
-      <p id="saved-empty" hidden>No saved jobs yet. Click Save on a job above.</p>
-      <ul id="saved-list"></ul>
-    </section>
+    <header>
+      <h1>Job board</h1>
+    </header>
+    <main>
+      <div class="search-wrap">
+        <input id="search" type="search" placeholder="Search by title, company or place" aria-label="Search jobs" />
+      </div>
+      <ul id="jobs" aria-label="Job listings"></ul>
+      <section id="saved-jobs" aria-labelledby="saved-heading">
+        <h2 id="saved-heading">Saved jobs <span id="saved-count"></span></h2>
+        <p id="saved-loading" hidden>Loading saved jobs…</p>
+        <p id="saved-error" hidden></p>
+        <p id="saved-empty" hidden>No saved jobs yet. Click Save on a job above.</p>
+        <ul id="saved-list" aria-label="Saved jobs"></ul>
+      </section>
+    </main>
     <script type="module" src="/app.js"></script>
   </body>
 </html>
