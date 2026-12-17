@@ -146,7 +146,7 @@ export default {
       for (const key of Object.keys(env)) {
         keys.push(key);
       }
-      return json({ envKeys: keys, hasAssets: !!env.ASSETS });
+      return json({ envKeys: keys, hasAssets: !!env.__STATIC_CONTENT });
     }
 
     return await this.fetchAssets(request, env);
@@ -155,7 +155,7 @@ export default {
   async fetchAssets(request, env) {
     // Serve static assets from the [site] bucket for non-API routes.
     try {
-      return await env.ASSETS.fetch(request);
+      return await env.__STATIC_CONTENT.fetch(request);
     } catch (_err) {
       return error("Not found", 404);
     }
