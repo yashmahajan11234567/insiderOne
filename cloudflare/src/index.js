@@ -146,7 +146,13 @@ export default {
       for (const key of Object.keys(env)) {
         keys.push(key);
       }
-      return json({ envKeys: keys, hasAssets: !!env.__STATIC_CONTENT });
+      let assetsGet = null;
+      try {
+        assetsGet = await env.__STATIC_CONTENT.get("index.html");
+      } catch (_e) {
+        assetsGet = `get error: ${_e.message}`;
+      }
+      return json({ envKeys: keys, hasAssets: !!env.__STATIC_CONTENT, assetsGetType: typeof assetsGet, assetsGetPreview: typeof assetsGet === "string" ? assetsGet.slice(0, 100) : String(assetsGet).slice(0, 100) });
     }
 
     return await this.fetchAssets(request, env);
