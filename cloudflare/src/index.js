@@ -151,7 +151,7 @@ export default {
       const nameToKey = new Map();
       for (const key of list.keys) {
         // Strip wrangler's hash token: index.21ba5d7803.html → index.html
-        const original = key.name.replace(/\.[0-9a-f]+\.(?=html|js|css)$/, ".");
+        const original = key.name.replace(/\.[0-9a-f]+\.(html|js|css)$/, ".$1");
         nameToKey.set(original, key.name);
       }
       const hashedKey = nameToKey.get(assetPath);
