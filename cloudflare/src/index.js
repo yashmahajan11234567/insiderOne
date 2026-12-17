@@ -140,36 +140,28 @@ export default {
       }
     }
 
-    // ---- Debug: list env bindings ---
-    if (request.method === "GET" && pathname === "/__env") {
-      const keys = [];
-      for (const key of Object.keys(env)) {
-        keys.push(key);
-      }
-      let assetsList = null;
-      try {
-        const list = await env.__STATIC_CONTENT.list();
-        assetsList = list.keys.map(k => k.name);
-      } catch (_e) {
-        assetsList = `list error: ${_e.message}`;
-      }
-      return json({ envKeys: keys, hasAssets: !!env.__STATIC_CONTENT, assetsList });
-    }
-
     // Serve static assets from the [site] bucket for non-API routes.
     // __STATIC_CONTENT is a KV namespace binding created by [site] in wrangler.toml.
+    // Assets are stored under hashed names (e.g. index.21ba5d7803.html) but the
+    // HTML references them by original name (/app.js), so we list keys and build
+    // a name→key mapping at request time.
     const assetPath = pathname === "/" ? "index.html" : pathname.slice(1);
     try {
-      // Try direct key match first
-      let value = await env.__STATIC_CONTENT.get(assetPath);
-      if (value === null) {
-        // Try with "public/" prefix (files may be stored under bucket path)
-        value = await env.__STATIC_CONTENT.get("public/" + assetPath);
+      const list = await env.__STATIC_CONTENT.list();
+      const nameToKey = new Map();
+      for (const key of list.keys) {
+        // Strip wrangler's hash token: index.21ba5d7803.html → index.html
+        const original = key.name.replace(/\.[0-9a-f]{8}\.(?=html|js|css)$/, ".");
+        nameToKey.set(original, key.name);
       }
+      const hashedKey = nameToKey.get(assetPath);
+      if (!hashedKey) {
+        return error("Not found", 404);
+      }
+      const value = await env.__STATIC_CONTENT.get(hashedKey);
       if (value === null) {
         return error("Not found", 404);
       }
-      // Determine content type based on file extension
       const ext = assetPath.split(".").pop();
       const contentType =
         ext === "html"
