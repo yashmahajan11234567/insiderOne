@@ -521,12 +521,13 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      width: 24px;
-      height: 24px;
-      border-radius: 50%;
-      background: var(--brand-hover);
+      width: 20px;
+      height: 20px;
+      border-radius: 4px;
+      background: var(--brand);
       color: #ffffff;
       font-size: 12px;
+      font-weight: 600;
       line-height: 1;
       cursor: pointer;
       padding: 0;
@@ -534,7 +535,12 @@
     }
 
     .filter-chip-remove:hover {
-      background: var(--brand);
+      background: var(--brand-hover);
+    }
+
+    .filter-chip-remove:focus-visible {
+      outline: none;
+      box-shadow: 0 0 0 3px rgba(101, 67, 33, 0.15);
     }
 
     /* ===== Job listings ===== */

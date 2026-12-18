@@ -244,8 +244,12 @@ function renderBadge(value, type) {
 
 function renderSavedList(jobs) {
   savedList.innerHTML = '';
-  if (jobs.length === 0) { savedEmpty.hidden = false; return; }
-  savedEmpty.hidden = true;
+  const hasJobs = jobs.length > 0;
+  // Use inline style (higher specificity than #saved-empty CSS rule) to reliably
+  // show/hide the empty-state message regardless of CSS cascade.
+  savedEmpty.style.display = hasJobs ? 'none' : 'flex';
+  savedEmpty.hidden = !hasJobs;
+  if (!hasJobs) return;
   for (const job of jobs) {
     const li = document.createElement('li');
     li.className = 'saved-item';
