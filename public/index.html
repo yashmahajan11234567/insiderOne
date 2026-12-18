@@ -1,717 +1,925 @@
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Job board</title>
-    <style>
-      :root {
-        --surface: #ffffff;
-        --surface-alt: #f8fafc;
-        --surface-hover: #f1f5f9;
-        --border: #e2e8f0;
-        --border-strong: #cbd5e1;
-        --text: #0f172a;
-        --text-muted: #64748b;
-        --text-light: #94a3b8;
-        --accent: #2563eb;
-        --accent-hover: #1d4ed8;
-        --accent-light: #dbeafe;
-        --danger: #dc2626;
-        --danger-hover: #b91c1c;
-        --danger-light: #fef2f2;
-        --focus: #3b82f6;
-        --success: #16a34a;
-        --success-light: #dcfce7;
-        --warning: #ca8a04;
-        --warning-light: #fef9c3;
-        --purple: #9333ea;
-        --purple-light: #f3e8ff;
-        --radius: 8px;
-        --radius-sm: 6px;
-        --spacing: 16px;
-        --spacing-sm: 8px;
-        --touch: 44px;
-        --shadow-sm: 0 1px 2px rgba(0,0,0,0.05);
-        --shadow: 0 1px 3px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.06);
-        --shadow-hover: 0 4px 6px rgba(0,0,0,0.07), 0 2px 4px rgba(0,0,0,0.06);
-        --transition: 120ms ease;
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Insider Jobs</title>
+  <style>
+    /* ===== Design tokens ===== */
+    :root {
+      /* Brand — pink/magenta accent */
+      --brand: #d946ef;
+      --brand-hover: #be185d;
+      --brand-light: #fce7f3;
+
+      /* Neutral text */
+      --ink: #0f172a;
+      --muted: #64748b;
+      --fine: #94a3b8;
+
+      /* Surfaces */
+      --surface: #ffffff;
+      --ground: #f8fafc;
+      --surface-hover: #f1f5f9;
+
+      /* Borders */
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+
+      /* Interactive */
+      --focus: #d946ef;
+
+      /* Semantic */
+      --success: #16a34a;
+      --danger: #dc2626;
+
+      /* Layout */
+      --radius: 10px;
+      --radius-sm: 6px;
+      --spacing: 16px;
+      --spacing-sm: 8px;
+      --spacing-lg: 24px;
+      --touch: 44px;
+      --shadow: 0 1px 3px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.06);
+      --shadow-hover: 0 4px 6px rgba(0,0,0,0.07), 0 2px 4px rgba(0,0,0,0.06);
+      --transition: 120ms ease;
+
+      --header-height: 64px;
+      --sidebar-width: 280px;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    html {
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      color: var(--ink);
+      margin: 0;
+      padding: 0;
+      background: var(--ground);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ===== Brand ===== */
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      text-decoration: none;
+      color: var(--ink);
+      font-weight: 700;
+      font-size: 18px;
+      letter-spacing: -0.02em;
+    }
+
+    .brand-icon {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      background: var(--brand);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .brand-icon svg {
+      width: 16px;
+      height: 16px;
+      fill: #ffffff;
+    }
+
+    .brand-wordmark {
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    /* ===== Header ===== */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      box-shadow: var(--shadow);
+      height: var(--header-height);
+      display: flex;
+      align-items: center;
+    }
+
+    .header-wrap {
+      width: 100%;
+      padding: 0 var(--spacing);
+      display: flex;
+      align-items: center;
+      gap: var(--spacing);
+      justify-content: space-between;
+    }
+
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: var(--spacing);
+      flex-shrink: 0;
+    }
+
+    .header-center {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      align-items: center;
+      gap: var(--spacing-sm);
+    }
+
+    .search-form {
+      display: flex;
+      align-items: center;
+      gap: var(--spacing-sm);
+      flex: 1;
+      min-width: 0;
+    }
+
+    .search-form input[type="search"] {
+      flex: 1;
+      min-width: 0;
+      padding: 10px 14px;
+      font-size: 14px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--surface);
+      color: var(--ink);
+      min-height: var(--touch);
+    }
+
+    .search-form input[type="search"]::placeholder {
+      color: var(--fine);
+    }
+
+    .search-form input[type="search"]:focus {
+      outline: none;
+      border-color: var(--brand);
+      box-shadow: 0 0 0 3px rgba(217, 70, 239, 0.1);
+    }
+
+    .search-form select {
+      padding: 10px 12px;
+      font-size: 14px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--surface);
+      color: var(--ink);
+      min-height: var(--touch);
+      min-width: 110px;
+    }
+
+    .search-form select:focus {
+      outline: none;
+      border-color: var(--brand);
+      box-shadow: 0 0 0 3px rgba(217, 70, 239, 0.1);
+    }
+
+    .btn-search {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--spacing-sm);
+      padding: 0 var(--spacing);
+      font-size: 14px;
+      font-weight: 500;
+      border: 1px solid var(--brand);
+      border-radius: var(--radius);
+      background: var(--brand);
+      color: #ffffff;
+      min-height: var(--touch);
+      min-width: 72px;
+      cursor: pointer;
+      transition: background var(--transition), border-color var(--transition);
+    }
+
+    .btn-search:hover:not(:disabled) {
+      background: var(--brand-hover);
+    }
+
+    .btn-search:focus-visible {
+      outline: none;
+      box-shadow: 0 0 0 3px rgba(217, 70, 239, 0.3);
+    }
+
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: var(--spacing-sm);
+      flex-shrink: 0;
+    }
+
+    /* ===== Mobile menu toggle ===== */
+    .mobile-menu-toggle {
+      display: none;
+      align-items: center;
+      justify-content: center;
+      width: var(--touch);
+      height: var(--touch);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--surface);
+      color: var(--ink);
+      cursor: pointer;
+      font-size: 14px;
+    }
+
+    .mobile-menu-toggle:focus-visible {
+      outline: none;
+      border-color: var(--focus);
+      box-shadow: 0 0 0 3px rgba(217, 70, 239, 0.15);
+    }
+
+    /* ===== Main layout ===== */
+    main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+
+    .main-body {
+      flex: 1;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ===== Sidebar — Saved Jobs (desktop left, mobile drawer) ===== */
+    .sidebar {
+      width: var(--sidebar-width);
+      border-right: 1px solid var(--border);
+      background: var(--surface);
+      display: flex;
+      flex-direction: column;
+      z-index: 20;
+    }
+
+    .sidebar-inner {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      padding: var(--spacing);
+      overflow: hidden;
+    }
+
+    .sidebar-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: var(--spacing);
+    }
+
+    .sidebar-header h2 {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .saved-count {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--muted);
+      background: var(--surface-hover);
+      padding: 2px 8px;
+      border-radius: var(--radius-sm);
+    }
+
+    #saved-list {
+      flex: 1;
+      overflow-y: auto;
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      gap: var(--spacing-sm);
+    }
+
+    #saved-empty {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      color: var(--muted);
+      font-size: 13px;
+      font-style: italic;
+      padding: var(--spacing);
+    }
+
+    .saved-item {
+      display: flex;
+      flex-direction: column;
+      gap: var(--spacing-sm);
+      padding: var(--spacing-sm);
+      background: var(--surface-hover);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      cursor: pointer;
+      transition: background var(--transition), border-color var(--transition);
+    }
+
+    .saved-item:hover {
+      background: var(--surface);
+      border-color: var(--border-strong);
+    }
+
+    .saved-item-title {
+      margin: 0;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ink);
+      line-height: 1.4;
+    }
+
+    .saved-item-meta {
+      display: flex;
+      align-items: center;
+      gap: var(--spacing-sm);
+      font-size: 11px;
+      color: var(--muted);
+      margin-bottom: var(--spacing-sm);
+    }
+
+    .saved-item-meta span {
+      white-space: nowrap;
+    }
+
+    .btn-remove-saved {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 8px;
+      font-size: 11px;
+      font-weight: 500;
+      border: 1px solid var(--danger);
+      border-radius: var(--radius-sm);
+      background: transparent;
+      color: var(--danger);
+      cursor: pointer;
+      align-self: flex-start;
+      transition: background var(--transition), color var(--transition);
+    }
+
+    .btn-remove-saved:hover:not(:disabled) {
+      background: var(--danger);
+      color: #ffffff;
+    }
+
+    .btn-remove-saved:focus-visible {
+      outline: none;
+      box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.15);
+    }
+
+    /* ===== Content area ===== */
+    .content {
+      flex: 1;
+      overflow-y: auto;
+      padding: var(--spacing);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .content-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: var(--spacing);
+    }
+
+    .content-header h1 {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 600;
+      color: var(--ink);
+      letter-spacing: -0.01em;
+    }
+
+    .results-count {
+      font-size: 13px;
+      color: var(--muted);
+      font-weight: 500;
+    }
+
+    /* ===== Filters ===== */
+    .filter-panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: var(--spacing);
+      margin-bottom: var(--spacing);
+      box-shadow: var(--shadow);
+    }
+
+    .filter-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--spacing);
+      align-items: flex-end;
+      margin-bottom: var(--spacing-sm);
+    }
+
+    .filter-group {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 130px;
+    }
+
+    .filter-group label {
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--muted);
+      letter-spacing: 0.02em;
+    }
+
+    .filter-group select {
+      font-size: 14px;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--surface);
+      color: var(--ink);
+      min-height: var(--touch);
+      width: 100%;
+      cursor: pointer;
+    }
+
+    .filter-group select:focus {
+      outline: none;
+      border-color: var(--brand);
+      box-shadow: 0 0 0 3px rgba(217, 70, 239, 0.1);
+    }
+
+    .btn-clear {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--spacing-sm);
+      padding: 0 var(--spacing);
+      font-size: 13px;
+      font-weight: 500;
+      border: 1px solid var(--danger);
+      border-radius: var(--radius-sm);
+      background: transparent;
+      color: var(--danger);
+      min-height: var(--touch);
+      min-width: 88px;
+      cursor: pointer;
+      transition: background var(--transition), color var(--transition);
+    }
+
+    .btn-clear:hover:not(:disabled) {
+      background: var(--danger);
+      color: #ffffff;
+    }
+
+    .btn-clear:focus-visible {
+      outline: none;
+      box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.15);
+    }
+
+    .active-filters {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--spacing-sm);
+      margin-top: var(--spacing-sm);
+    }
+
+    .filter-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      font-size: 12px;
+      font-weight: 500;
+      border: 1px solid var(--brand);
+      border-radius: 999px;
+      background: var(--brand-light);
+      color: var(--brand-hover);
+    }
+
+    .filter-chip-remove {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--brand-hover);
+      color: #ffffff;
+      font-size: 11px;
+      line-height: 1;
+      cursor: pointer;
+      padding: 0;
+    }
+
+    .filter-chip-remove:hover {
+      background: var(--brand);
+    }
+
+    /* ===== Job listings ===== */
+    #jobs {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      display: grid;
+      grid-template-columns: repeat(1, 1fr);
+      gap: var(--spacing);
+    }
+
+    .job-card {
+      display: flex;
+      flex-direction: column;
+      gap: var(--spacing-sm);
+      padding: var(--spacing);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      transition: box-shadow var(--transition), border-color var(--transition), transform var(--transition);
+    }
+
+    .job-card:hover {
+      box-shadow: var(--shadow-hover);
+      border-color: var(--border-strong);
+      transform: translateY(-1px);
+    }
+
+    .job-header-row {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: var(--spacing);
+    }
+
+    .job-identity {
+      display: flex;
+      align-items: flex-start;
+      gap: var(--spacing-sm);
+      flex: 1;
+      min-width: 0;
+    }
+
+    .job-avatar {
+      width: 32px;
+      height: 32px;
+      border-radius: var(--radius-sm);
+      background: var(--surface-hover);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .job-main {
+      min-width: 0;
+    }
+
+    .job-title {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--ink);
+      line-height: 1.35;
+    }
+
+    .job-company {
+      margin: 2px 0 0 0;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .btn-save {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 36px;
+      height: 36px;
+      border: 1px solid var(--brand);
+      border-radius: var(--radius-sm);
+      background: var(--surface);
+      color: var(--brand);
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background var(--transition), color var(--transition), border-color var(--transition);
+    }
+
+    .btn-save:hover:not(:disabled) {
+      background: var(--brand-light);
+    }
+
+    .btn-save.saved {
+      background: var(--brand);
+      color: #ffffff;
+      border-color: var(--brand);
+    }
+
+    .btn-save.saved:hover:not(:disabled) {
+      background: var(--brand-hover);
+    }
+
+    .btn-save:focus-visible {
+      outline: none;
+      box-shadow: 0 0 0 3px rgba(217, 70, 239, 0.15);
+    }
+
+    .btn-save:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .save-icon {
+      width: 16px;
+      height: 16px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 2.5;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .job-meta {
+      display: flex;
+      align-items: center;
+      gap: var(--spacing);
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .job-meta span {
+      white-space: nowrap;
+    }
+
+    .job-badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--spacing-sm);
+      margin-top: var(--spacing-sm);
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 8px;
+      font-size: 11px;
+      font-weight: 500;
+      border-radius: var(--radius-sm);
+      white-space: nowrap;
+    }
+
+    .badge--arrangement {
+      background: var(--brand-light);
+      color: var(--brand-hover);
+      border: 1px solid rgba(217, 70, 239, 0.3);
+    }
+
+    .badge--type {
+      background: var(--surface-hover);
+      color: var(--muted);
+      border: 1px solid var(--border);
+    }
+
+    .badge--duration {
+      background: var(--surface-hover);
+      color: var(--muted);
+      border: 1px solid var(--border);
+    }
+
+    /* ===== States ===== */
+    .loading, .error, .empty {
+      padding: var(--spacing-lg);
+      text-align: center;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .error { color: var(--danger); }
+
+    .empty { font-style: italic; }
+
+    /* ===== Buttons (base) ===== */
+    button {
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 500;
+      padding: 8px 14px;
+      border: 1px solid transparent;
+      border-radius: var(--radius-sm);
+      background: var(--surface-alt);
+      color: var(--ink);
+      cursor: pointer;
+      min-height: var(--touch);
+      transition: background var(--transition), border-color var(--transition), color var(--transition);
+    }
+
+    button:hover:not(:disabled) { background: var(--surface-hover); }
+    button:focus-visible {
+      outline: none;
+      border-color: var(--focus);
+      box-shadow: 0 0 0 3px rgba(217, 70, 239, 0.15);
+    }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    /* ===== Responsive ===== */
+    @media (min-width: 641px) and (max-width: 900px) {
+      #jobs { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    @media (min-width: 901px) {
+      #jobs { grid-template-columns: repeat(3, 1fr); }
+      .main-body {
+        flex-direction: row;
       }
-
-      *,
-      *::before,
-      *::after { box-sizing: border-box; }
-
-      body {
-        font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-        color: var(--text);
-        margin: 0;
-        padding: 0;
-        background: var(--surface-alt);
-        line-height: 1.5;
-        display: flex;
-        flex-direction: column;
-        min-height: 100vh;
-      }
-
-      /* ===== Header ===== */
-      header {
-        padding: var(--spacing);
-        border-bottom: 1px solid var(--border);
-        background: var(--surface);
-        position: sticky;
-        top: 0;
-        z-index: 10;
-        box-shadow: var(--shadow-sm);
-      }
-
-      header h1 {
-        margin: 0;
-        font-size: 20px;
-        font-weight: 600;
-        letter-spacing: -0.01em;
-        display: flex;
-        align-items: center;
-        gap: 8px;
-      }
-
-      /* ===== Main layout ===== */
-      main {
-        display: flex;
-        flex: 1;
-        max-width: none;
-        width: 100%;
-      }
-
-      /* ===== Sidebar Navigation ===== */
-      .sidebar {
-        width: 260px;
-        flex-shrink: 0;
-        background: var(--surface);
-        border-right: 1px solid var(--border);
-        display: flex;
-        flex-direction: column;
-      }
-
-      .sidebar-header {
-        padding: var(--spacing);
-        border-bottom: 1px solid var(--border);
-      }
-
-      .sidebar-header h2 {
-        margin: 0;
-        font-size: 16px;
-        font-weight: 600;
-        color: var(--text);
-      }
-
-      .nav-list {
-        list-style: none;
-        padding: 0;
-        margin: 0;
-        display: flex;
-        flex-direction: column;
-      }
-
-      .nav-item {
-        display: flex;
-        align-items: center;
-        padding: 12px var(--spacing);
-        gap: 10px;
-        cursor: pointer;
-        border: none;
-        background: transparent;
-        color: var(--text-muted);
-        font-size: 14px;
-        font-weight: 500;
-        width: 100%;
-        text-align: left;
-        transition: background var(--transition), color var(--transition);
-      }
-
-      .nav-item:hover {
-        background: var(--surface-hover);
-        color: var(--text);
-      }
-
-      .nav-item.active {
-        background: var(--accent-light);
-        color: var(--accent);
-        border-right: 3px solid var(--accent);
-      }
-
-      .nav-item svg {
-        width: 16px;
-        height: 16px;
-        flex-shrink: 0;
-      }
-
-      .nav-count {
-        margin-left: auto;
-        font-size: 12px;
-        font-weight: 500;
-        color: var(--text-light);
-      }
-
-      .nav-item.active .nav-count {
-        color: var(--accent);
-      }
-
-      /* ===== Content Area ===== */
       .content {
         flex: 1;
-        overflow: hidden;
-        display: flex;
-        flex-direction: column;
+        min-width: 0;
+      }
+    }
+
+    @media (max-width: 768px) {
+      .header-wrap {
+        padding: 0 var(--spacing-sm);
       }
 
-      .content-scroll {
-        flex: 1;
-        overflow-y: auto;
-        padding: var(--spacing);
-      }
-
-      /* ===== Filter Panel ===== */
-      .filter-panel {
-        background: var(--surface);
-        border: 1px solid var(--border);
-        border-radius: var(--radius);
-        padding: var(--spacing);
-        margin-bottom: var(--spacing);
-        box-shadow: var(--shadow-sm);
-      }
-
-      .filter-row {
-        display: flex;
-        flex-wrap: wrap;
+      .header-left {
         gap: var(--spacing-sm);
-        align-items: flex-end;
-        margin-bottom: var(--spacing-sm);
       }
 
-      .filter-row:last-child { margin-bottom: 0; }
+      .brand-wordmark {
+        font-size: 16px;
+      }
+
+      .header-center {
+        display: none;
+      }
+
+      .mobile-menu-toggle {
+        display: inline-flex;
+      }
+
+      .sidebar {
+        position: fixed;
+        left: 0;
+        top: var(--header-height);
+        bottom: 0;
+        width: var(--sidebar-width);
+        transform: translateX(-100%);
+        z-index: 40;
+        box-shadow: var(--shadow);
+      }
+
+      .sidebar.open {
+        transform: translateX(0);
+      }
+
+      .overlay {
+        display: none;
+        position: fixed;
+        inset: 0;
+        background: rgba(0,0,0,0.3);
+        z-index: 35;
+      }
+
+      .overlay.open {
+        display: block;
+      }
+
+      main {
+        margin-top: 0;
+      }
+
+      .content {
+        padding: var(--spacing-sm);
+      }
+
+      .content-header {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: var(--spacing-sm);
+        margin-bottom: var(--spacing);
+      }
+
+      .filter-controls {
+        flex-direction: column;
+        align-items: stretch;
+      }
 
       .filter-group {
-        display: flex;
-        flex-direction: column;
-        gap: 4px;
+        min-width: 0;
         flex: 1;
-        min-width: 140px;
       }
 
-      .filter-group label {
-        font-size: 12px;
-        font-weight: 500;
-        color: var(--text-muted);
-        text-transform: uppercase;
-        letter-spacing: 0.03em;
+      .btn-clear {
+        align-self: flex-start;
       }
-
-      .filter-group select,
-      .filter-group input {
-        font-size: 14px;
-        padding: 10px 12px;
-        border: 1px solid var(--border);
-        border-radius: var(--radius-sm);
-        background: var(--surface);
-        color: var(--text);
-        min-height: var(--touch);
-        width: 100%;
-      }
-
-      .filter-group select:focus,
-      .filter-group input:focus {
-        outline: none;
-        border-color: var(--focus);
-        box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
-      }
-
-      .filter-chips {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 6px;
-        margin-top: var(--spacing-sm);
-        padding-top: var(--spacing-sm);
-        border-top: 1px solid var(--border);
-      }
-
-      .chip {
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
-        padding: 6px 12px;
-        font-size: 12px;
-        font-weight: 500;
-        border: 1px solid var(--border);
-        border-radius: 999px;
-        background: var(--surface);
-        color: var(--text-muted);
-        cursor: pointer;
-        transition: all var(--transition);
-        min-height: 32px;
-      }
-
-      .chip:hover:not(:disabled) {
-        border-color: var(--border-strong);
-        background: var(--surface-hover);
-        color: var(--text);
-      }
-
-      .chip.active {
-        border-color: var(--accent);
-        background: var(--accent-light);
-        color: var(--accent);
-      }
-
-      .chip.active:hover:not(:disabled) {
-        background: #bfdbfe;
-      }
-
-      .chip:disabled {
-        opacity: 0.4;
-        cursor: not-allowed;
-      }
-
-      .chip .count {
-        font-size: 11px;
-        padding: 1px 6px;
-        border-radius: 999px;
-        background: var(--border);
-        color: var(--text-light);
-      }
-
-      .chip.active .count {
-        background: var(--accent);
-        color: white;
-      }
-
-      .clear-filters {
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
-        padding: 6px 12px;
-        font-size: 12px;
-        font-weight: 500;
-        border: 1px solid var(--border);
-        border-radius: var(--radius-sm);
-        background: var(--surface);
-        color: var(--text-muted);
-        cursor: pointer;
-        transition: all var(--transition);
-        min-height: 32px;
-        margin-left: auto;
-      }
-
-      .clear-filters:hover:not(:disabled) {
-        border-color: var(--danger);
-        background: var(--danger-light);
-        color: var(--danger);
-      }
-
-      .clear-filters:disabled { opacity: 0.4; cursor: not-allowed; }
-
-      /* ===== Job Cards ===== */
-      #jobs { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 10px; }
-
-      .job-card {
-        display: flex;
-        flex-direction: column;
-        gap: 10px;
-        padding: 14px 16px;
-        background: var(--surface);
-        border: 1px solid var(--border);
-        border-radius: var(--radius);
-        box-shadow: var(--shadow-sm);
-        transition: box-shadow var(--transition), border-color var(--transition);
-      }
-
-      .job-card:hover {
-        box-shadow: var(--shadow-hover);
-        border-color: var(--border-strong);
-      }
-
-      .job-card-header {
-        display: flex;
-        gap: 12px;
-        align-items: flex-start;
-      }
-
-      .job-card-main { flex: 1; min-width: 0; }
-
-      .job-title-row {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 10px;
-        align-items: baseline;
-        margin-bottom: 4px;
-      }
-
-      .job-title {
-        font-size: 15px;
-        font-weight: 600;
-        color: var(--text);
-        margin: 0;
-        line-height: 1.3;
-      }
-
-      .job-stipend {
-        font-size: 15px;
-        font-weight: 600;
-        color: var(--success);
-        white-space: nowrap;
-        margin-left: auto;
-      }
-
-      .job-company {
-        font-size: 13px;
-        color: var(--text-muted);
-        margin: 0 0 8px 0;
-      }
-
-      .job-divider {
-        height: 1px;
-        background: var(--border);
-        margin: 0 0 8px 0;
-        width: 100%;
-      }
-
-      .job-badges {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 6px;
-      }
-
-      .badge {
-        display: inline-flex;
-        align-items: center;
-        padding: 3px 8px;
-        font-size: 11px;
-        font-weight: 500;
-        border-radius: 4px;
-        white-space: nowrap;
-      }
-
-      .badge--remote { background: var(--accent-light); color: var(--accent); border: 1px solid #bfdbfe; }
-      .badge--hybrid { background: var(--purple-light); color: var(--purple); border: 1px solid #e9d5ff; }
-      .badge--onsite { background: var(--surface-hover); color: var(--text-muted); border: 1px solid var(--border); }
-      .badge--duration { background: var(--success-light); color: var(--success); border: 1px solid #bbf7d0; }
-      .badge--type { background: var(--warning-light); color: var(--warning); border: 1px solid #fde68a; }
-
-      .job-card-actions {
-        display: flex;
-        flex-shrink: 0;
-        align-items: flex-start;
-        padding-top: 2px;
-      }
-
-      .job-card .btn-save {
-        min-width: 90px;
-        padding: 8px 14px;
-        font-size: 13px;
-        font-weight: 500;
-      }
-
-      /* Compact save button when placed in the job title row. */
-      .job-title-row .btn-save {
-        min-width: 72px;
-        padding: 6px 12px;
-        font-size: 12px;
-        font-weight: 500;
-        margin-left: 10px;
-      }
-
-      /* ===== Saved Jobs Section ===== */
-      #saved-jobs-panel {
-        margin-top: 28px;
-        padding-top: 20px;
-        border-top: 1px solid var(--border);
-      }
-
-      .saved-header {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        margin-bottom: 12px;
-        flex-wrap: wrap;
-        gap: 8px;
-      }
-
-      #saved-jobs-panel h2 {
-        margin: 0;
-        font-size: 18px;
-        font-weight: 600;
-        color: var(--text);
-        display: flex;
-        align-items: center;
-        gap: 8px;
-      }
-
-      #saved-count {
-        font-size: 14px;
-        font-weight: 400;
-        color: var(--text-muted);
-      }
-
-      #saved-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 8px; }
-
-      .saved-item {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 12px;
-        align-items: center;
-        justify-content: space-between;
-        padding: 12px 16px;
-        background: var(--surface);
-        border: 1px solid var(--border);
-        border-radius: var(--radius);
-        box-shadow: var(--shadow-sm);
-        transition: box-shadow var(--transition), border-color var(--transition);
-      }
-
-      .saved-item:hover { box-shadow: var(--shadow-hover); border-color: var(--border-strong); }
-
-      .saved-item-info { flex: 1; min-width: 0; }
-
-      .saved-item-title { font-size: 14px; font-weight: 600; color: var(--text); margin: 0 0 2px 0; }
-
-      .saved-item-meta { font-size: 12px; color: var(--text-muted); margin: 0; display: flex; flex-wrap: wrap; gap: 8px; }
-
-      .saved-item .btn-remove {
-        flex-shrink: 0;
-        padding: 6px 12px;
-        font-size: 12px;
-        font-weight: 500;
-        min-height: 36px;
-      }
-
-      /* ===== Empty States ===== */
-      .loading, .error, .empty {
-        padding: 24px;
-        text-align: center;
-        color: var(--text-muted);
-        font-size: 14px;
-      }
-
-      .error { color: var(--danger); }
-
-      .empty { font-style: italic; }
-
-      /* ===== Buttons ===== */
-      button {
-        font-family: inherit;
-        font-size: 14px;
-        font-weight: 500;
-        padding: 8px 14px;
-        border: 1px solid transparent;
-        border-radius: var(--radius-sm);
-        background: var(--surface-alt);
-        color: var(--text);
-        cursor: pointer;
-        min-height: var(--touch);
-        min-width: 72px;
-        transition: background var(--transition), border-color var(--transition), color var(--transition);
-      }
-
-      button:hover:not(:disabled) { background: var(--surface-hover); }
-
-      button:focus-visible {
-        outline: none;
-        border-color: var(--focus);
-        box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
-      }
-
-      button:disabled { opacity: 0.5; cursor: not-allowed; }
-
-      .btn-save {
-        border-color: var(--accent);
-        color: var(--accent);
-        background: var(--accent-light);
-      }
-
-      .btn-save:hover:not(:disabled) { background: #bfdbfe; }
-
-      .btn-save.saved {
-        background: var(--accent);
-        color: #ffffff;
-        border-color: var(--accent);
-      }
-
-      .btn-save.saved:hover:not(:disabled) { background: var(--accent-hover); }
-
-      .btn-remove {
-        border-color: var(--danger);
-        color: var(--danger);
-        background: var(--danger-light);
-      }
-
-      .btn-remove:hover:not(:disabled) { background: #fecaca; }
-
-      /* ===== Responsive ===== */
-      @media (max-width: 768px) {
-        .sidebar {
-          position: fixed;
-          left: 0;
-          top: 0;
-          bottom: 0;
-          width: 240px;
-          transform: translateX(-100%);
-          z-index: 20;
-          box-shadow: var(--shadow);
-        }
-
-        .sidebar.open {
-          transform: translateX(0);
-        }
-
-        main { width: 100%; }
-
-        .content-scroll { padding: 12px; }
-
-        .overlay {
-          display: none;
-          position: fixed;
-          inset: 0;
-          background: rgba(0,0,0,0.3);
-          z-index: 15;
-        }
-
-        .overlay.open { display: block; }
-
-        .mobile-menu-toggle {
-          display: inline-flex;
-          align-items: center;
-          gap: 6px;
-          padding: 8px 12px;
-          border: 1px solid var(--border);
-          border-radius: var(--radius-sm);
-          background: var(--surface);
-          color: var(--text);
-          cursor: pointer;
-          font-size: 14px;
-        }
-
-        .header-actions {
-          margin-left: auto;
-          display: flex;
-          align-items: center;
-          gap: 10px;
-        }
-      }
-
-      @media (min-width: 769px) {
-        .mobile-menu-toggle { display: none; }
-      }
-
-      @media (min-width: 641px) and (max-width: 900px) {
-        .filter-group { min-width: 160px; }
-      }
-
-      @media (prefers-reduced-motion: reduce) {
-        *, *::before, *::after { transition: none !important; }
-      }
-    </style>
-  </head>
-  <body>
-    <header>
-      <h1>Job board</h1>
-      <div class="header-actions">
-        <button type="button" class="mobile-menu-toggle" id="menu-toggle" aria-label="Toggle navigation" aria-expanded="false">
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { transition: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <header class="header" role="banner">
+    <div class="header-wrap">
+      <div class="header-left">
+        <a href="/" class="brand" aria-label="Insider Jobs home">
+          <span class="brand-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M9 12h6m-6 0l6 6M15 12l-6-6" />
+            </svg>
+          </span>
+          <span class="brand-wordmark">Insider Jobs</span>
+        </a>
+      </div>
+      <div class="header-center">
+        <form class="search-form" role="search">
+          <input type="search" id="search" placeholder="Search by title, company, or location" aria-label="Search jobs" />
+          <select id="location" aria-label="Location"><option value="">All locations</option></select>
+          <button type="submit" class="btn-search">Search</button>
+        </form>
+      </div>
+      <div class="header-right">
+        <button type="button" id="menu-toggle" class="mobile-menu-toggle" aria-label="Toggle navigation" aria-expanded="false">
           <span>Menu</span>
         </button>
       </div>
-    </header>
-    <main>
-      <!-- Sidebar Navigation -->
-      <aside class="sidebar" id="sidebar" aria-label="Main navigation">
-        <div class="sidebar-header">
-          <h2>Navigation</h2>
+    </div>
+  </header>
+
+  <div class="overlay" id="overlay" aria-hidden="true"></div>
+
+  <main class="main" role="main">
+    <div class="main-body">
+      <aside class="sidebar" id="sidebar" aria-label="Saved jobs">
+        <div class="sidebar-inner">
+          <header class="sidebar-header">
+            <h2>Saved jobs</h2>
+            <span class="saved-count" id="saved-count">0</span>
+          </header>
+          <ul id="saved-list" aria-label="Saved jobs list" role="list"></ul>
+          <p id="saved-empty" class="empty">No saved jobs yet.</p>
         </div>
-        <ul class="nav-list">
-          <li>
-            <button type="button" class="nav-item active" data-tab="jobs" aria-pressed="true">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"></path></svg>
-              <span>All Jobs</span>
-              <span class="nav-count" id="nav-jobs-count">8</span>
-            </button>
-          </li>
-          <li>
-            <button type="button" class="nav-item" data-tab="saved" aria-pressed="false">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21l-7-5 7-5M5 19l7-5 7 5"></path></svg>
-              <span>Saved Jobs</span>
-              <span class="nav-count" id="nav-saved-count">0</span>
-            </button>
-          </li>
-        </ul>
       </aside>
 
-      <div class="overlay" id="overlay" aria-hidden="true"></div>
-
-      <!-- Content Area -->
       <div class="content">
-        <div class="content-scroll">
-          <!-- Filter Panel -->
-          <section class="filter-panel" aria-label="Search and filters">
-            <div class="filter-row">
-              <div class="filter-group" style="flex: 2; min-width: 200px;">
-                <label for="search">Search</label>
-                <input id="search" type="search" placeholder="Search by title, company, or location" aria-label="Search jobs" />
-              </div>
-              <div class="filter-group">
-                <label for="filter-type">Employment Type</label>
-                <select id="filter-type" aria-label="Filter by employment type">
-                  <option value="">All types</option>
-                </select>
-              </div>
-              <div class="filter-group">
-                <label for="filter-duration">Duration</label>
-                <select id="filter-duration" aria-label="Filter by duration">
-                  <option value="">All durations</option>
-                </select>
-              </div>
-              <div class="filter-group">
-                <label for="filter-role">Role</label>
-                <select id="filter-role" aria-label="Filter by role">
-                  <option value="">All roles</option>
-                </select>
-              </div>
-              <div class="filter-group">
-                <label for="filter-arrangement">Work Arrangement</label>
-                <select id="filter-arrangement" aria-label="Filter by work arrangement">
-                  <option value="">All</option>
-                </select>
-              </div>
-            </div>
+        <header class="content-header">
+          <h1>Explore opportunities</h1>
+          <span class="results-count" id="results-count">8 results</span>
+        </header>
 
-            <div class="filter-chips" role="group" aria-label="Quick filters">
-              <button type="button" class="chip active" data-quick-filter="all" aria-pressed="true">All Jobs</button>
-              <button type="button" class="chip" data-quick-filter="remote" aria-pressed="false">Remote</button>
-              <button type="button" class="chip" data-quick-filter="internship" aria-pressed="false">Internships</button>
-              <button type="button" class="chip" data-quick-filter="fulltime" aria-pressed="false">Full-time</button>
-              <button type="button" class="chip" data-quick-filter="parttime" aria-pressed="false">Part-time</button>
-              <button type="button" class="chip clear-filters" id="clear-filters" aria-label="Clear all filters">Clear Filters</button>
+        <section class="filter-panel" aria-label="Search and filters">
+          <div class="filter-controls">
+            <div class="filter-group">
+              <label for="filter-type">Employment type</label>
+              <select id="filter-type" aria-label="Filter by employment type">
+                <option value="">All types</option>
+              </select>
             </div>
-          </section>
+            <div class="filter-group">
+              <label for="filter-duration">Duration</label>
+              <select id="filter-duration" aria-label="Filter by duration">
+                <option value="">All durations</option>
+              </select>
+            </div>
+            <div class="filter-group">
+              <label for="filter-role">Role</label>
+              <select id="filter-role" aria-label="Filter by role">
+                <option value="">All roles</option>
+              </select>
+            </div>
+            <div class="filter-group">
+              <label for="filter-arrangement">Work arrangement</label>
+              <select id="filter-arrangement" aria-label="Filter by work arrangement">
+                <option value="">All</option>
+              </select>
+            </div>
+            <button type="button" id="clear-filters" class="btn-clear" aria-label="Clear all filters">Clear all</button>
+          </div>
+          <div class="active-filters" id="active-filters" role="alert" aria-live="polite"></div>
+        </section>
 
-          <!-- Job Listings -->
-          <ul id="jobs" aria-label="Job listings" role="list"></ul>
-        </div>
+        <ul id="jobs" aria-label="Job listings" role="list"></ul>
       </div>
+    </div>
+  </main>
 
-      <!-- Saved Jobs Panel (hidden by default) -->
-      <section id="saved-jobs-panel" class="content" hidden aria-label="Saved Jobs">
-        <div class="content-scroll">
-          <section id="saved-jobs" aria-labelledby="saved-heading">
-            <header class="saved-header">
-              <h2 id="saved-heading">Saved jobs <span id="saved-count"></span></h2>
-            </header>
-            <p id="saved-loading" class="loading" hidden>Loading saved jobs…</p>
-            <p id="saved-error" class="error" hidden></p>
-            <p id="saved-empty" class="empty" hidden>No saved jobs yet. Click Save on a job above.</p>
-            <ul id="saved-list" aria-label="Saved jobs" role="list"></ul>
-          </section>
-        </div>
-      </section>
-    </main>
-    <script type="module" src="/app.js"></script>
-  </body>
+  <script type="module" src="/app.js"></script>
+</body>
 </html>

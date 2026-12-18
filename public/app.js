@@ -1,41 +1,36 @@
 const jobsList = document.getElementById('jobs');
-const search = document.getElementById('search');
+const searchInput = document.getElementById('search');
+const locationSelect = document.getElementById('location');
+const searchForm = document.querySelector('.search-form');
+const btnSearch = document.querySelector('.btn-search');
 const savedList = document.getElementById('saved-list');
 const savedEmpty = document.getElementById('saved-empty');
-const savedLoading = document.getElementById('saved-loading');
-const savedError = document.getElementById('saved-error');
-const savedCount = document.getElementById('saved-count');
+const savedCountEl = document.getElementById('saved-count');
 const filterType = document.getElementById('filter-type');
 const filterDuration = document.getElementById('filter-duration');
 const filterRole = document.getElementById('filter-role');
 const filterArrangement = document.getElementById('filter-arrangement');
 const clearFiltersBtn = document.getElementById('clear-filters');
-const quickFilterChips = document.querySelectorAll('.chip[data-quick-filter]');
+const activeFiltersEl = document.getElementById('active-filters');
+const resultsCountEl = document.getElementById('results-count');
 
-// Navigation
+// Sidebar / drawer
 const sidebar = document.getElementById('sidebar');
 const overlay = document.getElementById('overlay');
 const menuToggle = document.getElementById('menu-toggle');
-const navItems = document.querySelectorAll('.nav-item');
-const jobsSection = document.querySelector('.content > .content-scroll');
-const savedPanel = document.getElementById('saved-jobs-panel');
-
-let activeTab = 'jobs';
 
 // Set of saved job ids, kept in sync with the server.
 let savedIds = new Set();
-// All jobs fetched from API (cached for client-side filtering). Job objects
-// already carry employmentType, duration, role, and workArrangement from the
-// server, so no client-side fabrication is needed.
+// All jobs fetched from API (cached for client-side filtering).
 let allJobs = [];
 // Current filter state.
 let currentFilters = {
   search: '',
+  location: '',
   type: '',
   duration: '',
   role: '',
-  arrangement: '',
-  quickFilter: 'all'
+  arrangement: ''
 };
 // Prevents overlapping save/remove requests.
 let inFlight = false;
@@ -48,40 +43,28 @@ async function fetchJson(path, options) {
   return res.json();
 }
 
-// Loads saved jobs from the server and re-renders both lists so the
-// save buttons and saved list stay synchronized.
+// Loads saved jobs from the server and re-renders the sidebar.
 async function loadSavedJobs() {
-  savedLoading.hidden = false;
-  savedError.hidden = true;
   try {
     const savedJobs = await fetchJson('/api/saved');
     savedIds = new Set(savedJobs.map(j => j.id));
     renderSavedList(savedJobs);
-    savedCount.textContent = '(' + savedJobs.length + ')';
-    updateNavCounts(savedJobs.length);
+    savedCountEl.textContent = savedJobs.length;
   } catch (err) {
-    savedError.textContent = 'Failed to load saved jobs: ' + err.message;
-    savedError.hidden = false;
-  } finally {
-    savedLoading.hidden = true;
+    console.error('Failed to load saved jobs:', err);
   }
-}
-
-function updateNavCounts(savedCount, displayedJobCount) {
-  const savedEl = document.getElementById('nav-saved-count');
-  const jobsEl = document.getElementById('nav-jobs-count');
-  if (savedEl) savedEl.textContent = savedCount;
-  if (jobsEl) jobsEl.textContent = displayedJobCount ?? allJobs.length;
 }
 
 // Populates filter dropdowns with unique values from job data.
 function populateFilters(jobs) {
   const types = new Set(), durations = new Set(), roles = new Set(), arrangements = new Set();
+  const locations = new Set();
   for (const job of jobs) {
     types.add(job.employmentType);
     durations.add(job.duration);
     roles.add(job.role);
     arrangements.add(job.workArrangement);
+    locations.add(job.location);
   }
   const sortOptions = (set, customOrder = null) => {
     const arr = [...set];
@@ -101,16 +84,17 @@ function populateFilters(jobs) {
   populateSelect(filterDuration, sortOptions(durations, durationOrder));
   populateSelect(filterRole, sortOptions(roles));
   populateSelect(filterArrangement, sortOptions(arrangements, arrangementOrder));
+  populateSelect(locationSelect, sortOptions(locations), true);
 }
 
-function populateSelect(select, options) {
+function populateSelect(select, options, isLocation = false) {
   const firstOption = select.querySelector('option[value=""]');
   select.innerHTML = '';
   if (firstOption) select.appendChild(firstOption);
   for (const opt of options) {
     const option = document.createElement('option');
     option.value = opt;
-    option.textContent = formatFilterLabel(opt, select.id);
+    option.textContent = isLocation ? opt : formatFilterLabel(opt, select.id);
     select.appendChild(option);
   }
 }
@@ -132,48 +116,81 @@ function filterJobs(jobs) {
       const q = currentFilters.search.toLowerCase();
       if (!job.title.toLowerCase().includes(q) && !job.company.toLowerCase().includes(q) && !job.location.toLowerCase().includes(q)) return false;
     }
+    if (currentFilters.location && job.location !== currentFilters.location) return false;
     if (currentFilters.type && job.employmentType !== currentFilters.type) return false;
     if (currentFilters.duration && job.duration !== currentFilters.duration) return false;
     if (currentFilters.role && job.role !== currentFilters.role) return false;
     if (currentFilters.arrangement && job.workArrangement !== currentFilters.arrangement) return false;
-    if (currentFilters.quickFilter !== 'all') {
-      switch (currentFilters.quickFilter) {
-        case 'remote': if (job.workArrangement !== 'remote') return false; break;
-        case 'internship': if (job.employmentType !== 'internship') return false; break;
-        case 'fulltime': if (job.employmentType !== 'fulltime') return false; break;
-        case 'parttime': if (job.employmentType !== 'parttime') return false; break;
-      }
-    }
     return true;
   });
 }
 
-// Renders job count badge on quick filter chips.
-function updateQuickFilterCounts() {
-  const counts = {
-    all: allJobs.length,
-    remote: allJobs.filter(j => j.workArrangement === 'remote').length,
-    internship: allJobs.filter(j => j.employmentType === 'internship').length,
-    fulltime: allJobs.filter(j => j.employmentType === 'fulltime').length,
-    parttime: allJobs.filter(j => j.employmentType === 'parttime').length
-  };
-  for (const chip of quickFilterChips) {
-    const filter = chip.dataset.quickFilter;
-    const countEl = chip.querySelector('.count');
-    if (countEl) countEl.textContent = counts[filter] || 0;
-    if (counts[filter] === 0 && filter !== 'all') { chip.disabled = true; chip.style.opacity = '0.4'; }
-    else { chip.disabled = false; chip.style.opacity = ''; }
+// Renders active filter chips.
+function renderActiveFilters() {
+  activeFiltersEl.innerHTML = '';
+  const chips = [];
+  if (currentFilters.search) chips.push({ label: 'Search: "' + currentFilters.search + '"', key: 'search', value: currentFilters.search });
+  if (currentFilters.location) chips.push({ label: 'Location: ' + currentFilters.location, key: 'location', value: currentFilters.location });
+  if (currentFilters.type) chips.push({ label: 'Type: ' + formatFilterLabel(currentFilters.type, 'filter-type'), key: 'type', value: currentFilters.type });
+  if (currentFilters.duration) chips.push({ label: 'Duration: ' + currentFilters.duration, key: 'duration', value: currentFilters.duration });
+  if (currentFilters.role) chips.push({ label: 'Role: ' + currentFilters.role, key: 'role', value: currentFilters.role });
+  if (currentFilters.arrangement) chips.push({ label: 'Arrangement: ' + formatFilterLabel(currentFilters.arrangement, 'filter-arrangement'), key: 'arrangement', value: currentFilters.arrangement });
+
+  for (const chip of chips) {
+    const el = document.createElement('button');
+    el.type = 'button';
+    el.className = 'filter-chip';
+    el.setAttribute('aria-label', 'Remove ' + chip.label + ' filter');
+    el.innerHTML = escapeHtml(chip.label) + '<button type="button" class="filter-chip-remove" data-remove-filter="' + chip.key + '" aria-label="Remove ' + chip.label + ' filter">×</button>';
+    activeFiltersEl.appendChild(el);
   }
+}
+
+// Event delegation for filter chip remove buttons.
+activeFiltersEl.addEventListener('click', (e) => {
+  const removeBtn = e.target.closest('.filter-chip-remove');
+  if (removeBtn) {
+    e.preventDefault();
+    const key = removeBtn.dataset.removeFilter;
+    removeFilter(key);
+  }
+});
+
+function removeFilter(key) {
+  currentFilters[key] = '';
+  // Reset corresponding select
+  switch (key) {
+    case 'search':
+      searchInput.value = '';
+      // Server-side search filtered allJobs, so re-fetch without query
+      show('');
+      return;
+    case 'location': locationSelect.value = ''; break;
+    case 'type': filterType.value = ''; break;
+    case 'duration': filterDuration.value = ''; break;
+    case 'role': filterRole.value = ''; break;
+    case 'arrangement': filterArrangement.value = ''; break;
+  }
+  applyFiltersAndRender();
 }
 
 // Applies all filters and renders the job list.
 function applyFiltersAndRender() {
   const filtered = filterJobs(allJobs);
   renderJobsList(filtered);
-  updateNavCounts(savedIds.size, filtered.length);
+  resultsCountEl.textContent = filtered.length + ' result' + (filtered.length !== 1 ? 's' : '');
+  renderActiveFilters();
 }
 
-// Renders the job list with the new horizontal layout.
+// Company initial avatar
+function companyInitial(company) {
+  const parts = (company || '').split(/\s+/);
+  let initials = '';
+  for (const p of parts) { if (p) initials += p.charAt(0); }
+  return initials.toUpperCase().slice(0, 2) || '?';
+}
+
+// Renders the job list as a responsive grid.
 function renderJobsList(jobs) {
   jobsList.innerHTML = '';
   if (jobs.length === 0) {
@@ -189,13 +206,38 @@ function renderJobsList(jobs) {
     const li = document.createElement('li');
     li.className = 'job-card';
     const isSaved = savedIds.has(job.id);
-    li.innerHTML = '<div class="job-card-header"><div class="job-card-main"><div class="job-title-row"><h2 class="job-title">' + escapeHtml(job.title) + '</h2><button type="button" class="btn-save ' + (isSaved ? 'saved' : '') + '" data-action="toggle-save" data-job-id="' + escapeHtml(job.id) + '" aria-label="' + (isSaved ? 'Unsave' : 'Save') + ' ' + escapeHtml(job.title) + '">' + (isSaved ? 'Unsave' : 'Save') + '</button><span class="job-stipend">₹' + job.stipend.toLocaleString('en-IN') + '/month</span></div><p class="job-company">' + escapeHtml(job.company) + '</p><div class="job-divider"></div><div class="job-badges">' + renderBadge(job.workArrangement, 'arrangement') + renderBadge(job.duration, 'duration') + renderBadge(job.employmentType, 'type') + '</div></div></div>';
+    li.innerHTML =
+      '<div class="job-header-row">' +
+      '<div class="job-identity">' +
+      '<div class="job-avatar" aria-hidden="true">' + escapeHtml(companyInitial(job.company)) + '</div>' +
+      '<div class="job-main">' +
+      '<h2 class="job-title">' + escapeHtml(job.title) + '</h2>' +
+      '<p class="job-company">' + escapeHtml(job.company) + '</p>' +
+      '</div>' +
+      '</div>' +
+      '<button type="button" class="btn-save ' + (isSaved ? 'saved' : '') + '" data-action="toggle-save" data-job-id="' + escapeHtml(job.id) + '" aria-label="' + (isSaved ? 'Unsave' : 'Save') + ' ' + escapeHtml(job.title) + '">' +
+      '<svg class="save-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21l-7-5-7 5M12 3l7 7 7-7"/></svg>' +
+      '</button>' +
+      '</div>' +
+      '<div class="job-meta">' +
+      '<span>' + escapeHtml(job.location) + '</span>' +
+      '<span>₹' + job.stipend.toLocaleString('en-IN') + '/month</span>' +
+      '</div>' +
+      '<div class="job-badges">' +
+      renderBadge(job.workArrangement, 'arrangement') +
+      renderBadge(job.employmentType, 'type') +
+      renderBadge(job.duration, 'duration') +
+      '</div>';
     jobsList.append(li);
   }
 }
 
 function renderBadge(value, type) {
-  const map = { arrangement: { remote: { label: 'Remote', class: 'badge--remote' }, hybrid: { label: 'Hybrid', class: 'badge--hybrid' }, onsite: { label: 'On-site', class: 'badge--onsite' } }, duration: { label: value, class: 'badge--duration' }, type: { internship: { label: 'Internship', class: 'badge--type' }, fulltime: { label: 'Full-time', class: 'badge--type' }, parttime: { label: 'Part-time', class: 'badge--type' }, contract: { label: 'Contract', class: 'badge--type' } } };
+  const map = {
+    arrangement: { remote: { label: 'Remote', class: 'badge--arrangement' }, hybrid: { label: 'Hybrid', class: 'badge--arrangement' }, onsite: { label: 'On-site', class: 'badge--arrangement' } },
+    duration: { label: value, class: 'badge--duration' },
+    type: { internship: { label: 'Internship', class: 'badge--type' }, fulltime: { label: 'Full-time', class: 'badge--type' }, parttime: { label: 'Part-time', class: 'badge--type' }, contract: { label: 'Contract', class: 'badge--type' } }
+  };
   const config = map[type][value] || { label: value, class: 'badge' };
   return '<span class="badge ' + config.class + '">' + escapeHtml(config.label) + '</span>';
 }
@@ -207,8 +249,16 @@ function renderSavedList(jobs) {
   for (const job of jobs) {
     const li = document.createElement('li');
     li.className = 'saved-item';
-    const badges = [renderBadge(job.workArrangement, 'arrangement'), renderBadge(job.duration, 'duration'), renderBadge(job.employmentType, 'type')].join(' ');
-    li.innerHTML = '<div class="saved-item-info"><h3 class="saved-item-title">' + escapeHtml(job.title) + '</h3><div class="saved-item-meta">' + escapeHtml(job.company) + ' · ' + escapeHtml(job.location) + ' · ₹' + job.stipend.toLocaleString('en-IN') + '/month · ' + badges + '</div><button type="button" class="btn-remove" data-action="remove" data-job-id="' + escapeHtml(job.id) + '" aria-label="Remove ' + escapeHtml(job.title) + ' from saved jobs">Remove</button>';
+    li.innerHTML =
+      '<div class="saved-item-info">' +
+      '<h3 class="saved-item-title">' + escapeHtml(job.title) + '</h3>' +
+      '<div class="saved-item-meta">' +
+      '<span>' + escapeHtml(job.company) + '</span>' +
+      '<span>' + escapeHtml(job.location) + '</span>' +
+      '<span>₹' + job.stipend.toLocaleString('en-IN') + '/month</span>' +
+      '</div>' +
+      '</div>' +
+      '<button type="button" class="btn-remove-saved" data-action="remove" data-job-id="' + escapeHtml(job.id) + '" aria-label="Remove ' + escapeHtml(job.title) + ' from saved jobs">Remove</button>';
     savedList.append(li);
   }
 }
@@ -217,12 +267,9 @@ function escapeHtml(unsafe) {
   return String(unsafe).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;');
 }
 
-// Fetches all jobs and applies filters. Job attributes (employmentType,
-// duration, role, workArrangement) come from the server, so no client-side
-// fabrication is needed.
+// Fetches all jobs and applies filters.
 async function show(query = '') {
   currentFilters.search = query;
-  // Loading state while fetching.
   jobsList.innerHTML = '';
   const loadingLi = document.createElement('li');
   loadingLi.className = 'loading';
@@ -231,12 +278,13 @@ async function show(query = '') {
   loadingLi.setAttribute('aria-live', 'polite');
   jobsList.append(loadingLi);
   try {
-    const res = await fetch('/api/jobs?q=' + encodeURIComponent(query));
+    const qs = new URLSearchParams();
+    if (query) qs.set('q', query);
+    const res = await fetch('/api/jobs?' + qs.toString());
     if (!res.ok) throw new Error('Failed to load jobs: HTTP ' + res.status);
     const jobs = await res.json();
     allJobs = jobs;
     populateFilters(allJobs);
-    updateQuickFilterCounts();
     applyFiltersAndRender();
   } catch (err) {
     jobsList.innerHTML = '';
@@ -245,29 +293,6 @@ async function show(query = '') {
     li.setAttribute('role', 'status');
     li.setAttribute('aria-live', 'polite');
     jobsList.append(li);
-  }
-}
-
-function switchTab(tab) {
-  if (activeTab === tab) return;
-  activeTab = tab;
-
-  // Update nav items
-  for (const item of navItems) {
-    const isActive = item.dataset.tab === tab;
-    item.classList.toggle('active', isActive);
-    item.setAttribute('aria-pressed', isActive);
-  }
-
-  // Show/hide panels
-  if (tab === 'saved') {
-    jobsSection.style.display = 'none';
-    savedPanel.hidden = false;
-    loadSavedJobs();
-  } else {
-    jobsSection.style.display = '';
-    savedPanel.hidden = true;
-    applyFiltersAndRender();
   }
 }
 
@@ -284,25 +309,22 @@ async function toggleSave(jobId, save) {
 }
 
 function clearFilters() {
-  currentFilters = { search: '', type: '', duration: '', role: '', arrangement: '', quickFilter: 'all' };
-  search.value = '';
+  currentFilters = { search: '', location: '', type: '', duration: '', role: '', arrangement: '' };
+  searchInput.value = '';
+  locationSelect.value = '';
   filterType.value = '';
   filterDuration.value = '';
   filterRole.value = '';
   filterArrangement.value = '';
-  for (const chip of quickFilterChips) {
-    chip.classList.toggle('active', chip.dataset.quickFilter === 'all');
-    chip.setAttribute('aria-pressed', chip.dataset.quickFilter === 'all');
-  }
-  // Search is server-side, so refetch all jobs without a query.
+  activeFiltersEl.innerHTML = '';
   show('');
 }
 
 async function init() {
   await loadSavedJobs();
-  show(search.value);
+  show(searchInput.value);
 
-  // Mobile menu toggle
+  // Mobile drawer toggle
   menuToggle.addEventListener('click', () => {
     const open = !sidebar.classList.contains('open');
     sidebar.classList.toggle('open', open);
@@ -316,20 +338,15 @@ async function init() {
     menuToggle.setAttribute('aria-expanded', 'false');
   });
 
-  // Navigation tabs
-  for (const item of navItems) {
-    item.addEventListener('click', () => {
-      switchTab(item.dataset.tab);
-      // Close mobile sidebar
-      sidebar.classList.remove('open');
-      overlay.classList.remove('open');
-      menuToggle.setAttribute('aria-expanded', 'false');
-    });
-  }
+  // Search form submission (header)
+  searchForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    show(searchInput.value);
+  });
 
   // Search input with debounce
   let lastSearchValue = '';
-  search.addEventListener('input', (e) => {
+  searchInput.addEventListener('input', (e) => {
     const value = e.target.value;
     if (value === lastSearchValue) return;
     lastSearchValue = value;
@@ -337,53 +354,17 @@ async function init() {
     searchTimer = setTimeout(() => show(value), 150);
   });
 
+  // Location selector
+  locationSelect.addEventListener('change', () => {
+    currentFilters.location = locationSelect.value;
+    applyFiltersAndRender();
+  });
+
   // Filter dropdowns
   filterType.addEventListener('change', () => { currentFilters.type = filterType.value; applyFiltersAndRender(); });
   filterDuration.addEventListener('change', () => { currentFilters.duration = filterDuration.value; applyFiltersAndRender(); });
   filterRole.addEventListener('change', () => { currentFilters.role = filterRole.value; applyFiltersAndRender(); });
   filterArrangement.addEventListener('change', () => { currentFilters.arrangement = filterArrangement.value; applyFiltersAndRender(); });
-
-  // Quick filter chips — explicit single-select. Clicking a chip activates
-  // it and deactivates every other non-"all" chip. Clicking the already
-  // active chip returns to "all". The visual active state always matches
-  // currentFilters.quickFilter.
-  for (const chip of quickFilterChips) {
-    chip.addEventListener('click', () => {
-      const filter = chip.dataset.quickFilter;
-      const allChip = document.querySelector('.chip[data-quick-filter="all"]');
-
-      if (filter === 'all') {
-        // Already on "all": nothing to do.
-        if (currentFilters.quickFilter === 'all') return;
-        for (const c of quickFilterChips) {
-          const isAll = c.dataset.quickFilter === 'all';
-          c.classList.toggle('active', isAll);
-          c.setAttribute('aria-pressed', isAll);
-        }
-        currentFilters.quickFilter = 'all';
-      } else {
-        // Toggle: clicking the active chip returns to "all".
-        if (currentFilters.quickFilter === filter) {
-          chip.classList.remove('active');
-          chip.setAttribute('aria-pressed', 'false');
-          allChip.classList.add('active');
-          allChip.setAttribute('aria-pressed', 'true');
-          currentFilters.quickFilter = 'all';
-        } else {
-          // Deactivate every non-"all" chip, then activate the clicked one.
-          for (const c of quickFilterChips) {
-            const isClicked = c === chip;
-            c.classList.toggle('active', isClicked && c.dataset.quickFilter !== 'all');
-            c.setAttribute('aria-pressed', isClicked && c.dataset.quickFilter !== 'all');
-          }
-          allChip.classList.remove('active');
-          allChip.setAttribute('aria-pressed', 'false');
-          currentFilters.quickFilter = filter;
-        }
-      }
-      applyFiltersAndRender();
-    });
-  }
 
   // Clear filters button
   clearFiltersBtn.addEventListener('click', clearFilters);
@@ -401,4 +382,5 @@ async function init() {
     } finally { button.disabled = false; }
   });
 }
+
 init();
