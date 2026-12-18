@@ -12,11 +12,17 @@ services:
     ports:
       - "3000:3000"
     volumes:
-      # Persist saved.json across container restarts.
-      - ./saved.json:/app/saved.json
+      # Persist saved.json across container restarts using a named volume
+      # mounted directly to the file. A named volume always creates a file
+      # (never a directory) at the target path, so a missing host file cannot
+      # silently become a directory mounted over the application's expected file.
+      - saved-data:/app/saved.json
     healthcheck:
       test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:3000/api/saved"]
       interval: 30s
       timeout: 5s
       retries: 3
       start_period: 10s
+
+volumes:
+  saved-data:

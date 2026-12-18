@@ -442,6 +442,98 @@ test("saved jobs persist across a genuine server restart", async () => {
   await rm(dir, { recursive: true, force: true });
 });
 
+test("loadSaved treats an empty storage file as empty list (not corrupt)", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "job-board-empty-"));
+  const storageUrl = pathToFileURL(join(dir, "saved.json"));
+  // Simulate a freshly created named volume: empty file exists.
+  await writeFile(storageUrl, "", "utf8");
+  try {
+    const result = await loadSaved(storageUrl);
+    assert.deepEqual(result, { ids: [], corrupt: false });
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test("loadSaved treats a whitespace-only storage file as empty list (not corrupt)", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "job-board-ws-"));
+  const storageUrl = pathToFileURL(join(dir, "saved.json"));
+  await writeFile(storageUrl, "   \n  \n", "utf8");
+  try {
+    const result = await loadSaved(storageUrl);
+    assert.deepEqual(result, { ids: [], corrupt: false });
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test("saveJob succeeds on an empty storage file (first save on fresh volume)", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "job-board-first-"));
+  const storageUrl = pathToFileURL(join(dir, "saved.json"));
+  await writeFile(storageUrl, "", "utf8");
+  try {
+    const result = await saveJob(storageUrl, "j1");
+    assert.equal(result.alreadySaved, false);
+    const stored = await loadSaved(storageUrl);
+    assert.deepEqual(stored.ids, ["j1"]);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+// ---- HTTP integration: body size limits ----
+
+test("POST /api/saved rejects oversized request body with 413", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "job-board-oversized-"));
+  const storageUrl = pathToFileURL(join(dir, "saved.json"));
+  try {
+    const { server, base } = await startTestServer(storageUrl);
+    try {
+      // Body larger than MAX_BODY_SIZE (1 MB).
+      const oversized = "x".repeat(1024 * 1024 + 1);
+      const res = await fetch(`${base}/api/saved`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ jobId: oversized }),
+      });
+      assert.equal(res.status, 413);
+      const body = await res.json();
+      assert.ok(body.error);
+    } finally {
+      await stopServer(server);
+    }
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+// ---- HTTP integration: CORS preflight ----
+
+test("OPTIONS preflight returns 204", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "job-board-cors-"));
+  const storageUrl = pathToFileURL(join(dir, "saved.json"));
+  try {
+    const { server, base } = await startTestServer(storageUrl);
+    try {
+      const res = await fetch(`${base}/api/saved`, {
+        method: "OPTIONS",
+        headers: {
+          Origin: "http://localhost:3000",
+          "Access-Control-Request-Method": "POST",
+          "Access-Control-Request-Headers": "content-type",
+        },
+      });
+      // ALLOWED_CORS_ORIGINS is empty by default, so no CORS headers are set,
+      // but the preflight still returns 204.
+      assert.equal(res.status, 204);
+    } finally {
+      await stopServer(server);
+    }
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
 test("GET /api/saved on corrupt storage file returns empty list and does not crash", async () => {
   const dir = await mkdtemp(join(tmpdir(), "job-board-corrupt-"));
   const storageUrl = pathToFileURL(join(dir, "saved.json"));

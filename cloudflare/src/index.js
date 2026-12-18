@@ -7,35 +7,48 @@
 //   DELETE /api/saved/:id   - remove a saved job
 //
 // Persistence: Cloudflare D1 (bound as SAVED_JOBS_DB).
-// Jobs data is embedded here (same 8 fictitious records as jobs.json) since
-// the Worker is a separate deployment target from the original Node app.
+// Job data is imported from the shared jobs.json at the repository root so
+// the Node.js app and the Worker always expose identical job records.
+import JOBS from '../../jobs.json';
 
-const JOBS = [
-  { id: "j1", title: "Data Analyst Intern", company: "Brightlane Retail", location: "Remote", stipend: 12000 },
-  { id: "j2", title: "Frontend Developer Intern", company: "Kite Learning", location: "Pune", stipend: 15000 },
-  { id: "j3", title: "Content Writer Intern", company: "Tarang Media", location: "Remote", stipend: 8000 },
-  { id: "j4", title: "Finance Intern", company: "Kosha Fintech", location: "Mumbai", stipend: 10000 },
-  { id: "j5", title: "UI/UX Design Intern", company: "Pebble Health", location: "Bengaluru", stipend: 15000 },
-  { id: "j6", title: "Backend Developer Intern", company: "Orbit Logistics", location: "Remote", stipend: 20000 },
-  { id: "j7", title: "Marketing Intern", company: "Saffron Foods", location: "Delhi NCR", stipend: 8000 },
-  { id: "j8", title: "Customer Support Intern", company: "Vayu Mobility", location: "Remote", stipend: 9000 },
-];
+// Maximum request body size in bytes (1 MB). Prevents memory exhaustion
+// from oversized payloads.
+const MAX_BODY_SIZE = 1024 * 1024;
 
-function json(body, status = 200) {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { "content-type": "application/json; charset=utf-8" },
-  });
+// Allowed CORS origins. Empty by default (restrictive): no cross-origin
+// access is granted unless an origin is explicitly added.
+const ALLOWED_CORS_ORIGINS = new Set([]);
+
+function json(body, status = 200, origin) {
+  const headers = { "content-type": "application/json; charset=utf-8" };
+  if (origin && ALLOWED_CORS_ORIGINS.has(origin)) {
+    headers["access-control-allow-origin"] = origin;
+    headers["access-control-allow-methods"] = "GET, POST, DELETE, OPTIONS";
+    headers["access-control-allow-headers"] = "content-type";
+  }
+  return new Response(JSON.stringify(body), { status, headers });
 }
 
-function error(message, status) {
-  return json({ error: message }, status);
+function error(message, status, origin) {
+  return json({ error: message }, status, origin);
 }
 
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     const pathname = url.pathname;
+    const origin = request.headers.get("origin");
+
+    // CORS preflight.
+    if (request.method === "OPTIONS") {
+      const headers = {};
+      if (origin && ALLOWED_CORS_ORIGINS.has(origin)) {
+        headers["access-control-allow-origin"] = origin;
+        headers["access-control-allow-methods"] = "GET, POST, DELETE, OPTIONS";
+        headers["access-control-allow-headers"] = "content-type";
+      }
+      return new Response(null, { status: 204, headers });
+    }
 
     // ---- GET /api/jobs ----
     if (request.method === "GET" && pathname === "/api/jobs") {
@@ -50,7 +63,7 @@ export default {
             j.location.toLowerCase().includes(query)
         );
       }
-      return json(results);
+      return json(results, 200, origin);
     }
 
     // ---- GET /api/saved ----
@@ -61,29 +74,34 @@ export default {
           .run();
         const savedIds = new Set((results ?? []).map((r) => r.job_id));
         const savedJobs = JOBS.filter((j) => savedIds.has(j.id));
-        return json(savedJobs);
+        return json(savedJobs, 200, origin);
       } catch (err) {
-        return error("Failed to load saved jobs", 500);
+        return error("Failed to load saved jobs", 500, origin);
       }
     }
 
     // ---- POST /api/saved ----
     if (request.method === "POST" && pathname === "/api/saved") {
+      // Reject oversized bodies before parsing.
+      const contentLength = request.headers.get("content-length");
+      if (contentLength && Number(contentLength) > MAX_BODY_SIZE) {
+        return error("Request body too large", 413, origin);
+      }
       let body;
       try {
         body = await request.json();
       } catch (_err) {
-        return error("Invalid JSON body", 400);
+        return error("Invalid JSON body", 400, origin);
       }
 
       const jobId = body && typeof body === "object" ? body.jobId : undefined;
       if (typeof jobId !== "string" || jobId.trim().length === 0) {
-        return error("jobId is required and must be a non-empty string", 400);
+        return error("jobId is required and must be a non-empty string", 400, origin);
       }
 
       // Validate jobId exists in the jobs dataset.
       if (!JOBS.some((j) => j.id === jobId)) {
-        return error(`Unknown job id: ${jobId}`, 400);
+        return error(`Unknown job id: ${jobId}`, 400, origin);
       }
 
       try {
@@ -92,7 +110,7 @@ export default {
           .bind(jobId)
           .first();
         if (existing) {
-          return json({ job: JOBS.find((j) => j.id === jobId), message: "already saved" }, 200);
+          return json({ job: JOBS.find((j) => j.id === jobId), message: "already saved" }, 200, origin);
         }
 
         await env.SAVED_JOBS_DB
@@ -101,9 +119,9 @@ export default {
           .run();
 
         const job = JOBS.find((j) => j.id === jobId);
-        return json({ job }, 201);
+        return json({ job }, 201, origin);
       } catch (err) {
-        return error("Failed to save job", 500);
+        return error("Failed to save job", 500, origin);
       }
     }
 
@@ -111,12 +129,12 @@ export default {
     if (request.method === "DELETE" && pathname.startsWith("/api/saved/")) {
       const jobId = pathname.slice("/api/saved/".length);
       if (typeof jobId !== "string" || jobId.trim().length === 0) {
-        return error("jobId is required", 400);
+        return error("jobId is required", 400, origin);
       }
 
       // Validate jobId exists in the jobs dataset.
       if (!JOBS.some((j) => j.id === jobId)) {
-        return error(`Unknown job id: ${jobId}`, 400);
+        return error(`Unknown job id: ${jobId}`, 400, origin);
       }
 
       try {
@@ -125,7 +143,7 @@ export default {
           .bind(jobId)
           .first();
         if (!existing) {
-          return error("Job is not saved", 404);
+          return error("Job is not saved", 404, origin);
         }
 
         await env.SAVED_JOBS_DB
@@ -134,9 +152,9 @@ export default {
           .run();
 
         const job = JOBS.find((j) => j.id === jobId);
-        return json({ job }, 200);
+        return json({ job }, 200, origin);
       } catch (err) {
-        return error("Failed to remove job", 500);
+        return error("Failed to remove job", 500, origin);
       }
     }
 
@@ -156,11 +174,11 @@ export default {
       }
       const hashedKey = nameToKey.get(assetPath);
       if (!hashedKey) {
-        return error("Not found", 404);
+        return error("Not found", 404, origin);
       }
       const value = await env.__STATIC_CONTENT.get(hashedKey);
       if (value === null) {
-        return error("Not found", 404);
+        return error("Not found", 404, origin);
       }
       const ext = assetPath.split(".").pop();
       const contentType =
@@ -173,7 +191,7 @@ export default {
               : "text/plain";
       return new Response(value, { headers: { "content-type": contentType } });
     } catch (_err) {
-      return error("Not found", 404);
+      return error("Not found", 404, origin);
     }
   },
 };

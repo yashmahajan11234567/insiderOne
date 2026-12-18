@@ -7,8 +7,23 @@ import { loadSaved, saveJob, removeJob, DEFAULT_STORAGE_URL } from "./lib/saved.
 
 const PORT = Number(process.env.PORT ?? 3000);
 
-function sendJson(res, status, body) {
-  res.writeHead(status, { "content-type": "application/json; charset=utf-8" });
+// Maximum request body size in bytes (1 MB). Prevents memory exhaustion
+// from oversized payloads.
+const MAX_BODY_SIZE = 1024 * 1024;
+
+// Allowed CORS origins. Empty by default (restrictive): no cross-origin
+// access is granted unless an origin is explicitly added. Add frontend
+// origins here when the API is served from a different origin than the UI.
+const ALLOWED_CORS_ORIGINS = new Set([]);
+
+function sendJson(res, status, body, origin) {
+  const headers = { "content-type": "application/json; charset=utf-8" };
+  if (origin && ALLOWED_CORS_ORIGINS.has(origin)) {
+    headers["access-control-allow-origin"] = origin;
+    headers["access-control-allow-methods"] = "GET, POST, DELETE, OPTIONS";
+    headers["access-control-allow-headers"] = "content-type";
+  }
+  res.writeHead(status, headers);
   res.end(JSON.stringify(body));
 }
 
@@ -20,11 +35,16 @@ class BodyError extends Error {
 }
 
 // Reads and parses a JSON request body. Returns null for an empty body.
-// Throws BodyError(400) for malformed JSON so the server never crashes on
-// a bad payload.
+// Throws BodyError(400) for malformed JSON and BodyError(413) for bodies
+// exceeding MAX_BODY_SIZE so the server never crashes on a bad payload.
 async function readBody(req) {
   const chunks = [];
+  let size = 0;
   for await (const chunk of req) {
+    size += chunk.length;
+    if (size > MAX_BODY_SIZE) {
+      throw new BodyError("Request body too large", 413);
+    }
     chunks.push(chunk);
   }
   const raw = Buffer.concat(chunks).toString("utf8");
@@ -40,9 +60,23 @@ export function createApp(storageUrl = DEFAULT_STORAGE_URL) {
   return createServer(async (req, res) => {
     try {
       const url = new URL(req.url ?? "/", "http://localhost");
+      const origin = req.headers.origin;
+
+      // CORS preflight.
+      if (req.method === "OPTIONS") {
+        const headers = {};
+        if (origin && ALLOWED_CORS_ORIGINS.has(origin)) {
+          headers["access-control-allow-origin"] = origin;
+          headers["access-control-allow-methods"] = "GET, POST, DELETE, OPTIONS";
+          headers["access-control-allow-headers"] = "content-type";
+        }
+        res.writeHead(204, headers);
+        return res.end();
+      }
+
       if (req.method === "GET" && url.pathname === "/api/jobs") {
         const jobs = await loadJobs();
-        return sendJson(res, 200, searchJobs(jobs, url.searchParams.get("q")));
+        return sendJson(res, 200, searchJobs(jobs, url.searchParams.get("q")), origin);
       }
 
       // ---- Saved jobs API ----
@@ -56,7 +90,7 @@ export function createApp(storageUrl = DEFAULT_STORAGE_URL) {
         }
         const jobs = await loadJobs();
         const savedJobs = jobs.filter((j) => ids.includes(j.id));
-        return sendJson(res, 200, savedJobs);
+        return sendJson(res, 200, savedJobs, origin);
       }
 
       if (req.method === "POST" && url.pathname === "/api/saved") {
@@ -65,51 +99,51 @@ export function createApp(storageUrl = DEFAULT_STORAGE_URL) {
           body = await readBody(req);
         } catch (err) {
           const status = err.status ?? 400;
-          return sendJson(res, status, { error: err.message });
+          return sendJson(res, status, { error: err.message }, origin);
         }
         const jobId =
           body && typeof body === "object" ? body.jobId : undefined;
         if (typeof jobId !== "string" || jobId.trim().length === 0) {
           return sendJson(res, 400, {
             error: "jobId is required and must be a non-empty string",
-          });
+          }, origin);
         }
         const jobs = await loadJobs();
         if (!jobs.some((j) => j.id === jobId)) {
-          return sendJson(res, 400, { error: `Unknown job id: ${jobId}` });
+          return sendJson(res, 400, { error: `Unknown job id: ${jobId}` }, origin);
         }
         try {
           const result = await saveJob(storageUrl, jobId);
           const job = jobs.find((j) => j.id === jobId);
           if (result.alreadySaved) {
-            return sendJson(res, 200, { job, message: "already saved" });
+            return sendJson(res, 200, { job, message: "already saved" }, origin);
           }
-          return sendJson(res, 201, { job });
+          return sendJson(res, 201, { job }, origin);
         } catch (err) {
           console.error(err);
-          return sendJson(res, 500, { error: "Failed to save job" });
+          return sendJson(res, 500, { error: "Failed to save job" }, origin);
         }
       }
 
       if (req.method === "DELETE" && url.pathname.startsWith("/api/saved/")) {
         const jobId = url.pathname.slice("/api/saved/".length);
         if (typeof jobId !== "string" || jobId.trim().length === 0) {
-          return sendJson(res, 400, { error: "jobId is required" });
+          return sendJson(res, 400, { error: "jobId is required" }, origin);
         }
         const jobs = await loadJobs();
         if (!jobs.some((j) => j.id === jobId)) {
-          return sendJson(res, 400, { error: `Unknown job id: ${jobId}` });
+          return sendJson(res, 400, { error: `Unknown job id: ${jobId}` }, origin);
         }
         try {
           const result = await removeJob(storageUrl, jobId);
           if (!result.removed) {
-            return sendJson(res, 404, { error: "Job is not saved" });
+            return sendJson(res, 404, { error: "Job is not saved" }, origin);
           }
           const job = jobs.find((j) => j.id === jobId);
-          return sendJson(res, 200, { job });
+          return sendJson(res, 200, { job }, origin);
         } catch (err) {
           console.error(err);
-          return sendJson(res, 500, { error: "Failed to remove job" });
+          return sendJson(res, 500, { error: "Failed to remove job" }, origin);
         }
       }
 
@@ -120,10 +154,10 @@ export function createApp(storageUrl = DEFAULT_STORAGE_URL) {
         res.writeHead(200, { "content-type": `${type}; charset=utf-8` });
         return res.end(body);
       }
-      sendJson(res, 404, { error: "Not found" });
+      sendJson(res, 404, { error: "Not found" }, origin);
     } catch (err) {
       console.error(err);
-      sendJson(res, 500, { error: "Something went wrong" });
+      sendJson(res, 500, { error: "Something went wrong" }, origin);
     }
   });
 }

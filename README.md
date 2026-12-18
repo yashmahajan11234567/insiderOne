@@ -60,10 +60,10 @@ Open `http://localhost:3000` in a browser.
 ## Testing instructions
 
 ```bash
-npm test      # runs all 31 tests (unit + integration)
+npm test      # runs all 36 tests (unit + integration)
 ```
 
-Tests cover: job loading and search, saved-jobs persistence (save, unsave, duplicate, unknown ID, corrupt storage, concurrent operations), and genuine server-restart persistence across two separate server instances.
+Tests cover: job loading and search, saved-jobs persistence (save, unsave, duplicate, unknown ID, corrupt storage, empty/whitespace storage, concurrent operations), genuine server-restart persistence across two separate server instances, request body size limits (413), CORS preflight (204), and empty-file first-save recovery.
 
 ## API documentation
 
@@ -71,7 +71,7 @@ Tests cover: job loading and search, saved-jobs persistence (save, unsave, dupli
 |---------|---------|-------------|
 | `GET /api/jobs?q=` | 200 + JSON array of jobs (filtered by search) | — |
 | `GET /api/saved` | 200 + JSON array of saved jobs | — |
-| `POST /api/saved` | 201 + saved job object | 400: missing/empty/non-string/unknown jobId, malformed JSON |
+| `POST /api/saved` | 201 + saved job object | 400: missing/empty/non-string/unknown jobId, malformed JSON; 413: body too large |
 | `POST /api/saved` (duplicate) | 200 + `"message": "already saved"` | — |
 | `DELETE /api/saved/:jobId` | 200 + removed job object | 404: not saved; 400: unknown jobId |
 
@@ -89,7 +89,7 @@ Saved jobs are stored in a single JSON file (`saved.json`) on the server rather 
 - Single-process file storage; multiple server instances cannot share saved jobs
 - No client-side optimistic updates — Save/Unsave waits for the API response
 - Search fires after a 150ms debounce; no server-side search indexing
-- Frontend unit tests for `public/app.js` not yet added
+- Browser (end-to-end) tests are in `e2e/` — run with `npm run test:e2e`
 
 ## Future improvements
 
@@ -113,7 +113,7 @@ Multi-stage is unnecessary; a single production stage uses `node:20-alpine`, run
 Excludes `.git`, `node_modules/`, `saved.json`, logs, and development files from the image.
 
 ### docker-compose.yml
-Maps host port 3000 to the container and mounts `./saved.json` to `/app/saved.json` for persistence.
+Maps host port 3000 to the container and persists `saved.json` via a named Docker volume (`saved-data:/app/saved.json`) so saved jobs survive container restarts. A named volume always creates a file (never a directory) at the target path.
 
 ```bash
 docker-compose up --build   # build and start
@@ -132,7 +132,7 @@ A separate Cloudflare deployment target under `cloudflare/` provides the same RE
 
 ### Files
 - \`cloudflare/wrangler.toml\` — Wrangler config with D1 database binding configured (database: \`insiderone-saved-jobs\`, binding: \`SAVED_JOBS_DB\`, database ID set)
-- `cloudflare/src/index.js` — Worker source implementing the same API contract
+- `cloudflare/src/index.js` — Worker source implementing the same API contract; job data imported from the shared `jobs.json`
 - `cloudflare/schema.sql` — D1 schema
 - `cloudflare/migrations/0001_initial.sql` — D1 migration
 - `cloudflare/package.json` — wrangler dev dependency
@@ -171,7 +171,8 @@ API endpoints are identical on both targets:
 |---|---|---|
 | `GET /api/jobs?q=` | 200 + JSON array of jobs | — |
 | `GET /api/saved` | 200 + JSON array of saved jobs | — |
-| `POST /api/saved` | 201 + saved job object | 400: missing/empty/non-string/unknown jobId, malformed JSON |
+| `POST /api/saved` | 201 + saved job object | 400: missing/empty/non-string/unknown jobId, malformed JSON; 413: body too large |
+| `OPTIONS /api/*` | 204 + CORS headers (when origin is allowed) | — |
 | `DELETE /api/saved/:jobId` | 200 + removed job object | 404: not saved; 400: unknown jobId |
 
 The Cloudflare Worker frontend (served from `public/`) is available at the Worker root URL (`/`).
