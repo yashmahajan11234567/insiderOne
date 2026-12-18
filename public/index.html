@@ -7,31 +7,31 @@
   <style>
     /* ===== Design tokens ===== */
     :root {
-      /* Brand — pink/magenta accent */
-      --brand: #d946ef;
-      --brand-hover: #be185d;
-      --brand-light: #fce7f3;
+      /* Brand — InsiderONE AI brown/cream/yellow */
+      --brand: #654321;
+      --brand-hover: #B08968;
+      --brand-light: #F3E5AB;
 
       /* Neutral text */
-      --ink: #0f172a;
-      --muted: #64748b;
-      --fine: #94a3b8;
+      --ink: #30271F;
+      --muted: #766B60;
+      --fine: #A39A90;
 
       /* Surfaces */
       --surface: #ffffff;
-      --ground: #f8fafc;
-      --surface-hover: #f1f5f9;
+      --ground: #FAF8F3;
+      --surface-hover: #F1EDE3;
 
       /* Borders */
-      --border: #e2e8f0;
-      --border-strong: #cbd5e1;
+      --border: #D9CBBF;
+      --border-strong: #B08968;
 
       /* Interactive */
-      --focus: #d946ef;
+      --focus: #654321;
 
       /* Semantic */
       --success: #16a34a;
-      --danger: #dc2626;
+      --danger: #654321;
 
       /* Layout */
       --radius: 10px;
@@ -165,7 +165,7 @@
     .search-form input[type="search"]:focus {
       outline: none;
       border-color: var(--brand);
-      box-shadow: 0 0 0 3px rgba(217, 70, 239, 0.1);
+      box-shadow: 0 0 0 3px rgba(101, 67, 33, 0.1);
     }
 
     .search-form select {
@@ -182,7 +182,7 @@
     .search-form select:focus {
       outline: none;
       border-color: var(--brand);
-      box-shadow: 0 0 0 3px rgba(217, 70, 239, 0.1);
+      box-shadow: 0 0 0 3px rgba(101, 67, 33, 0.1);
     }
 
     .btn-search {
@@ -237,7 +237,7 @@
     .mobile-menu-toggle:focus-visible {
       outline: none;
       border-color: var(--focus);
-      box-shadow: 0 0 0 3px rgba(217, 70, 239, 0.15);
+      box-shadow: 0 0 0 3px rgba(101, 67, 33, 0.15);
     }
 
     /* ===== Main layout ===== */
@@ -395,8 +395,13 @@
     .content-header {
       display: flex;
       justify-content: space-between;
-      align-items: baseline;
+      align-items: center;
+      padding: var(--spacing) var(--spacing-lg);
       margin-bottom: var(--spacing);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
     }
 
     .content-header h1 {
@@ -411,6 +416,7 @@
       font-size: 13px;
       color: var(--muted);
       font-weight: 500;
+      margin-left: var(--spacing);
     }
 
     /* ===== Filters ===== */
@@ -500,29 +506,31 @@
     .filter-chip {
       display: inline-flex;
       align-items: center;
-      gap: 6px;
-      padding: 4px 10px;
+      gap: 8px;
+      padding: 6px 12px;
       font-size: 12px;
       font-weight: 500;
       border: 1px solid var(--brand);
       border-radius: 999px;
       background: var(--brand-light);
       color: var(--brand-hover);
+      height: 32px;
     }
 
     .filter-chip-remove {
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      width: 18px;
-      height: 18px;
+      width: 24px;
+      height: 24px;
       border-radius: 50%;
       background: var(--brand-hover);
       color: #ffffff;
-      font-size: 11px;
+      font-size: 12px;
       line-height: 1;
       cursor: pointer;
       padding: 0;
+      border: none;
     }
 
     .filter-chip-remove:hover {
@@ -607,15 +615,17 @@
     .btn-save {
       display: inline-flex;
       align-items: center;
-      justify-content: center;
-      width: 36px;
-      height: 36px;
+      gap: 6px;
+      padding: 6px 12px;
+      font-size: 13px;
+      font-weight: 500;
       border: 1px solid var(--brand);
       border-radius: var(--radius-sm);
       background: var(--surface);
       color: var(--brand);
       cursor: pointer;
       flex-shrink: 0;
+      min-height: 32px;
       transition: background var(--transition), color var(--transition), border-color var(--transition);
     }
 
@@ -635,22 +645,12 @@
 
     .btn-save:focus-visible {
       outline: none;
-      box-shadow: 0 0 0 3px rgba(217, 70, 239, 0.15);
+      box-shadow: 0 0 0 3px rgba(101, 67, 33, 0.15);
     }
 
     .btn-save:disabled {
       opacity: 0.6;
       cursor: not-allowed;
-    }
-
-    .save-icon {
-      width: 16px;
-      height: 16px;
-      fill: none;
-      stroke: currentColor;
-      stroke-width: 2.5;
-      stroke-linecap: round;
-      stroke-linejoin: round;
     }
 
     .job-meta {
@@ -732,7 +732,7 @@
     button:focus-visible {
       outline: none;
       border-color: var(--focus);
-      box-shadow: 0 0 0 3px rgba(217, 70, 239, 0.15);
+      box-shadow: 0 0 0 3px rgba(101, 67, 33, 0.15);
     }
     button:disabled { opacity: 0.5; cursor: not-allowed; }
 

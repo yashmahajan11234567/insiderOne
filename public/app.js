@@ -216,7 +216,7 @@ function renderJobsList(jobs) {
       '</div>' +
       '</div>' +
       '<button type="button" class="btn-save ' + (isSaved ? 'saved' : '') + '" data-action="toggle-save" data-job-id="' + escapeHtml(job.id) + '" aria-label="' + (isSaved ? 'Unsave' : 'Save') + ' ' + escapeHtml(job.title) + '">' +
-      '<svg class="save-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21l-7-5-7 5M12 3l7 7 7-7"/></svg>' +
+      (isSaved ? 'Saved' : 'Save') +
       '</button>' +
       '</div>' +
       '<div class="job-meta">' +
