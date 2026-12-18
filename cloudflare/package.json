@@ -12,7 +12,7 @@
     "test": "echo \"No Cloudflare-specific test runner configured. Run the original Node test suite: npm test (from repo root).\""
   },
   "devDependencies": {
-    "wrangler": "^3.0.0"
+    "wrangler": "3.114.17"
   },
   "engines": {
     "node": ">=20"

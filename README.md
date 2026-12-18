@@ -131,7 +131,7 @@ A separate Cloudflare deployment target under `cloudflare/` provides the same RE
 - **Wrangler**: local development and deployment
 
 ### Files
-- `cloudflare/wrangler.toml` — Wrangler config with explicit placeholders for `database_id`
+- \`cloudflare/wrangler.toml\` — Wrangler config with D1 database binding configured (database: \`insiderone-saved-jobs\`, binding: \`SAVED_JOBS_DB\`, database ID set)
 - `cloudflare/src/index.js` — Worker source implementing the same API contract
 - `cloudflare/schema.sql` — D1 schema
 - `cloudflare/migrations/0001_initial.sql` — D1 migration
@@ -147,9 +147,34 @@ A separate Cloudflare deployment target under `cloudflare/` provides the same RE
 - Verify current official limits before production use; do not assume free-tier availability
 
 ### Deployment
-Deployment is prepared but not executed. The Cloudflare deployment workflow (`.github/workflows/deploy-cloudflare.yml`) runs on push to `master` or manual dispatch, builds, tests, authenticates via GitHub Secrets, applies D1 migrations remotely, and deploys the Worker. No Cloudflare resources are created until the account is connected and authorized.
+
+Deployment has been completed. The Worker is live on Cloudflare Workers at:
+
+**https://insiderone-saved-jobs.hitoyash1130.workers.dev**
+
+The Cloudflare deployment workflow (`.github/workflows/deploy-cloudflare.yml`) runs on push to `master` or manual dispatch, builds, tests, authenticates via GitHub Secrets, applies D1 migrations remotely, and deploys the Worker.
 
 Authentication uses `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` environment variables (Wrangler reads these automatically). Do not use `wrangler login --api-token` — that command does not exist; `wrangler login` uses browser OAuth.
+
+### Accessing the application
+
+Two deployment targets exist. They are independent and do not share data:
+
+| Target | URL / entry point | Persistence |
+|---|---|---|
+| Original Node.js app | `http://localhost:3000` (run `npm start`) | `saved.json` on disk |
+| Cloudflare Worker | **https://insiderone-saved-jobs.hitoyash1130.workers.dev** | Cloudflare D1 |
+
+API endpoints are identical on both targets:
+
+| Request | Success | Error cases |
+|---|---|---|
+| `GET /api/jobs?q=` | 200 + JSON array of jobs | — |
+| `GET /api/saved` | 200 + JSON array of saved jobs | — |
+| `POST /api/saved` | 201 + saved job object | 400: missing/empty/non-string/unknown jobId, malformed JSON |
+| `DELETE /api/saved/:jobId` | 200 + removed job object | 404: not saved; 400: unknown jobId |
+
+The Cloudflare Worker frontend (served from `public/`) is available at the Worker root URL (`/`).
 
 ## Security considerations
 
